@@ -397,7 +397,7 @@ fn run_blockspalette(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({ "blocks": list, "truncated": truncated }))
 }
 
-fn run_insert(s: &mut Session, p: &Value) -> Result<Value> {
+pub(super) fn run_insert(s: &mut Session, p: &Value) -> Result<Value> {
     insert_json(s, p, "insert", Grid::ONE)
 }
 

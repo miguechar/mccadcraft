@@ -14,6 +14,7 @@ mod draw;
 mod draw2;
 mod draworder;
 mod edit;
+mod equipment;
 pub mod exchange;
 pub mod file;
 mod gripcmds;
@@ -36,6 +37,8 @@ mod mtext_opts;
 mod overkill;
 mod pline_opts;
 pub mod plotters;
+#[cfg(not(target_arch = "wasm32"))]
+mod project;
 mod props;
 pub use blocks::library::{clear_library_cache, list_library, read_library_file};
 pub use dimstyle_cli::usable_dim_style_name;
@@ -201,6 +204,9 @@ pub fn command_specs() -> &'static [CommandSpec] {
         v.extend(hatch::specs());
         v.extend(overkill::specs());
         v.extend(blocks::specs());
+        v.extend(equipment::specs());
+        #[cfg(not(target_arch = "wasm32"))]
+        v.extend(project::specs());
         v.extend(modify::specs());
         v.extend(draworder::specs());
         v.extend(array::specs());

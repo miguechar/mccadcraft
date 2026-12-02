@@ -361,3 +361,5 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Optional backend: better-auth 1.7.29 (Better Auth contributors, MIT), drizzle-orm 0.45.4 (Drizzle contributors, Apache-2.0), pg 8.23.1 (node-postgres contributors, MIT). Development tools: drizzle-kit 0.31.11 (MIT), @electric-sql/pglite 0.3.14 (ElectricSQL contributors, Apache-2.0). Unmodified dependency sources are recorded in ATTRIBUTION.md and backend/package-lock.json. Native HTTP uses ureq 3.5.0 (MIT OR Apache-2.0); URL parsing uses url 2.5.8 and random project IDs use getrandom 0.4.3 (MIT OR Apache-2.0), through Cargo.lock.

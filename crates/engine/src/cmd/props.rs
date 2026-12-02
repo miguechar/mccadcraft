@@ -109,7 +109,8 @@ pub fn specs() -> Vec<CommandSpec> {
 pub(super) fn entity_props(d: &cadcraft_doc::Drawing, e: &cadcraft_doc::Entity) -> Value {
     let mut v = json!({
         "handle": e.handle.hex(),
-        "type": e.kind.type_name(),
+        "type": cadcraft_doc::equipment::type_name(e),
+        "equipment": cadcraft_doc::equipment::of(e),
         "layer": e.common.layer,
         "color": e.common.color.name(),
         "linetype": e.common.linetype,

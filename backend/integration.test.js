@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {migrate} from "drizzle-orm/pglite/migrator";
+import {fileURLToPath} from "node:url";
+import {randomBytes} from "node:crypto";
+import {PGlite} from "@electric-sql/pglite";
+import {drizzle} from "drizzle-orm/pglite";
+import {createAuth} from "./src/auth.js";
+import {createApp} from "./src/app.js";
+import * as schema from "./src/schema.js";
+import {eq} from "drizzle-orm";
+test("Better Auth sessions protect Postgres project and equipment data",async()=>{
+ const pg=new PGlite();try{
+  const db=drizzle(pg,{schema});await migrate(db,{migrationsFolder:fileURLToPath(new URL("./drizzle",import.meta.url))});await migrate(db,{migrationsFolder:fileURLToPath(new URL("./drizzle",import.meta.url))});const baseURL="http://localhost:3000";
+  const auth=createAuth(db,{secret:randomBytes(32).toString("hex"),baseURL});const app=createApp(db,auth);
+  const send=(path,body={},token)=>app(new Request(baseURL+path,{method:"POST",headers:{"content-type":"application/json","x-mccad-client-ip":"127.0.0.1",origin:baseURL,...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body)}));
+  const rpc=(path,args,token)=>send("/api/rpc/"+path,args,token);
+  const signup=await send("/api/auth/sign-up/email",{name:"Example User",email:"owner@example.test",password:"Synthetic-test-password-482!"});
+  assert.equal(signup.status,200,await signup.clone().text());const owner=signup.headers.get("set-auth-token");assert.ok(owner);
+  const login=await send("/api/auth/sign-in/email",{email:"owner@example.test",password:"Synthetic-test-password-482!"});assert.equal(login.status,200);
+  const bad=await send("/api/auth/sign-in/email",{email:"owner@example.test",password:"Wrong-synthetic-password!"});assert.notEqual(bad.status,200);
+  const second=await send("/api/auth/sign-up/email",{name:"Other User",email:"other@example.test",password:"Different-test-password-729!"});assert.equal(second.status,200);const other=second.headers.get("set-auth-token");
+  assert.equal((await rpc("projects/register",{projectId:"test-project",name:"Example"},owner)).status,200);
+  assert.equal((await rpc("projects/access",{projectId:"test-project"},other)).status,400);
+  assert.equal((await rpc("projects/register",{projectId:"test-project",name:"Takeover"},other)).status,400);
+  assert.equal((await rpc("projects/addDrawing",{projectId:"test-project",name:"General.dxf"},owner)).status,200);
+  assert.equal((await rpc("projects/drawings",{projectId:"test-project"},other)).status,400);
+  assert.equal((await rpc("projects/drawings",{projectId:"test-project"})).status,401);
+  const users=await db.select().from(schema.user);const otherUser=users.find(u=>u.email==="other@example.test");
+  await db.insert(schema.projectMembers).values({projectId:"test-project",userId:otherUser.id});
+  assert.equal((await rpc("projects/drawings",{projectId:"test-project"},other)).status,200);
+  const equipment={id:"eq-test",name:"Pump",block:"Pump",metadata:{Power:"5kW"}};
+  const snapshot={drawing:{id:"drawing-test",name:"General"},items:[{equipment,block:{name:"Pump"},entities:[],drawings:[{name:"General",count:1,current:true}]}]};
+  assert.equal((await rpc("equipment/sync",{snapshot},owner)).status,200);
+  assert.equal((await(await rpc("equipment/list",{},other)).json()).value.items.length,0);
+  assert.equal((await rpc("equipment/update",{equipment:{...equipment,name:"Edited"}},other)).status,400);
+  assert.equal((await rpc("equipment/remove",{id:"eq-test"},owner)).status,200);
+  assert.equal((await rpc("equipment/sync",{snapshot},owner)).status,400);
+  const list=(await(await rpc("equipment/list",{},owner)).json()).value;assert.deepEqual(list.deletedIds,["eq-test"]);assert.equal(list.items.length,0);
+  const accounts=await db.select().from(schema.account);assert.ok(accounts.every(a=>a.password&&!a.password.includes("Synthetic-test-password")));
+  assert.equal((await send("/api/auth/sign-out",{},owner)).status,200);
+  assert.equal((await rpc("projects/access",{projectId:"test-project"},owner)).status,401);
+ }finally{await pg.close();}
+});

@@ -34,7 +34,10 @@ pub mod credits;
 pub mod dialogs;
 pub mod docking;
 mod drawing_fonts;
+pub mod equipment;
 pub mod fault;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod project;
 // The Find and Replace window behind the FIND command.
 pub mod arraydlg;
 pub mod finddlg;
@@ -141,6 +144,7 @@ pub struct UiState {
     pub save_version: String,
     /// Drawings opened from a path, newest first (File ▸ Open Recent and the Start page).
     pub recent_files: Vec<String>,
+    pub recent_projects: Vec<String>,
     /// The folder the last APPLOAD file came from: the next pick starts there.
     pub last_lisp_dir: Option<String>,
     /// The folder the Command Aliases dialog last imported a `.pgp` file from.
@@ -222,6 +226,7 @@ impl Default for UiState {
             save_format: SaveFormat::default(),
             save_version: SaveVersion::default().year().to_string(),
             recent_files: Vec::new(),
+            recent_projects: Vec::new(),
             last_lisp_dir: None,
             last_pgp_dir: None,
         }
@@ -231,6 +236,7 @@ impl Default for UiState {
 /// Host services (file pickers, clipboard) injected by the app so this crate stays portable.
 #[derive(Default)]
 pub struct Services {
+    pub pick_folder: Option<Box<dyn Fn(&str) -> Option<String>>>,
     pub pick_open: Option<Box<dyn Fn() -> Option<String>>>,
     pub pick_save: Option<Box<dyn Fn(&str) -> Option<String>>>,
     /// Where set, the file dialogs are shown with this instead of calling `pick_open` /
@@ -261,6 +267,7 @@ pub type AtExitFn = Box<dyn FnOnce()>;
 /// ALIASEDIT's `.pgp` picker, starting in the given folder (empty for the default one).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Pick {
+    Folder(String),
     Open,
     Save(String),
     Lisp(String),
@@ -488,6 +495,7 @@ impl CadApp {
     /// Show the dialog `pick` for `then`, bound to the active drawing when `bound`.
     fn pick_for(&mut self, pick: Pick, bound: bool, then: PickDone) -> Option<Result<Value, String>> {
         let available = match pick {
+            Pick::Folder(_) => self.services.pick_folder.is_some() || self.services.start_pick.is_some(),
             Pick::Open => self.services.pick_open.is_some(),
             Pick::Save(_) => self.services.pick_save.is_some(),
             Pick::Lisp(_) => self.services.pick_lisp.is_some(),
@@ -520,6 +528,7 @@ impl CadApp {
             return Some(Ok(Value::Null));
         }
         let path = match &pick {
+            Pick::Folder(dir) => self.services.pick_folder.as_ref().and_then(|f| f(dir)),
             Pick::Open => self.services.pick_open.as_ref().and_then(|f| f()),
             Pick::Save(name) => self.services.pick_save.as_ref().and_then(|f| f(name)),
             Pick::Lisp(dir) => self.services.pick_lisp.as_ref().and_then(|f| f(dir)),
@@ -739,6 +748,9 @@ impl CadApp {
         if self.spacemouse.settings != spacemouse::Settings::default() {
             prefs["spacemouse"] = json!(self.spacemouse.settings);
         }
+        if !self.ui.recent_projects.is_empty() {
+            prefs["recentProjects"] = json!(self.ui.recent_projects);
+        }
         if !self.ui.recent_files.is_empty() {
             prefs["recentFiles"] = json!(self.ui.recent_files);
         }
@@ -777,6 +789,9 @@ impl CadApp {
         }
         if let Some(v) = v.get("saveVersion").and_then(Value::as_str).and_then(SaveVersion::parse) {
             self.ui.save_version = v.year().to_string();
+        }
+        if let Some(projects) = v.get("recentProjects").and_then(Value::as_array) {
+            self.ui.recent_projects = projects.iter().filter_map(Value::as_str).filter(|p| !p.is_empty()).take(12).map(str::to_string).collect();
         }
         if let Some(files) = v.get("recentFiles").and_then(Value::as_array) {
             self.ui.recent_files = files.iter().filter_map(Value::as_str).filter(|p| !p.is_empty()).take(RECENT_FILES).map(str::to_string).collect();

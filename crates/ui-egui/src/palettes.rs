@@ -522,13 +522,17 @@ pub(crate) fn layers_section(app: &mut CadApp, ui: &mut egui::Ui) {
 
 /// Properties row: a right-aligned translated label in a 106-point layout box that exposes a Label node to accessibility and names the control added by `add`.
 fn prop_row(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui)) {
+    prop_row_literal(ui, crate::i18n::t(label), add);
+}
+
+fn prop_row_literal(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui)) {
     let t = Tokens::get();
     ui.horizontal(|ui| {
-        let mut job = egui::text::LayoutJob::simple(crate::i18n::t(label).to_string(), crate::theme::body(), t.text_dim, 106.0);
+        let mut job = egui::text::LayoutJob::simple(label.to_string(), crate::theme::body(), t.text_dim, 106.0);
         job.halign = egui::Align::RIGHT;
         let galley = ui.painter().layout_job(job);
         let (lr, label_response) = ui.allocate_exact_size(vec2(118.0, galley.size().y.max(22.0)), Sense::hover());
-        label_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), crate::i18n::t(label)));
+        label_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), label));
         ui.painter().galley(pos2(lr.right() - 6.0, lr.center().y - galley.size().y / 2.0), galley, t.text_dim);
         ui.label_inputs_by(label_response.id, add);
     });
@@ -664,7 +668,7 @@ fn properties_header(app: &mut CadApp, ui: &mut egui::Ui) {
     let mut types: Vec<(&'static str, Vec<String>)> = Vec::new();
     for h in &sel {
         if let Some(e) = d.entity(*h) {
-            let n = e.kind.type_name();
+            let n = cadcraft_doc::equipment::type_name(e);
             match types.iter_mut().find(|(t, _)| *t == n) {
                 Some((_, hs)) => hs.push(h.hex()),
                 None => types.push((n, vec![h.hex()])),
@@ -1104,6 +1108,16 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
             }
         });
     };
+    if sel.len() == 1
+        && let Some(equipment) = cadcraft_doc::equipment::of(&e)
+    {
+        group(ui, "Equipment");
+        prop_row(ui, "Name", |ui| read_only(ui, &equipment.name));
+        prop_row(ui, "Block", |ui| read_only(ui, if equipment.source_block.is_empty() { &equipment.block } else { &equipment.source_block }));
+        for (key, value) in &equipment.metadata {
+            prop_row_literal(ui, key, |ui| read_only(ui, value));
+        }
+    }
     // Text, mtext and dimensions: the rows the engine describes, for one or many of them.
     let desc = described::described(ui, app, &sel);
     let mut edit: Option<described::Edit> = None;

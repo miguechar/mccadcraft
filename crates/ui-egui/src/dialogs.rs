@@ -16,6 +16,10 @@ pub fn show(app: &mut CadApp, ctx: &egui::Context) {
     let Some(d) = app.ui.dialog.clone() else { return };
     let mut open = true;
     match d.as_str() {
+        #[cfg(not(target_arch = "wasm32"))]
+        "mccad.project" | "mccad.project.create" | "mccad.auth" | "mcnavigator" => crate::project::dialog(app, ctx, &d, &mut open),
+        "createequipment" => crate::equipment::dialog(app, ctx, false, &mut open),
+        "equipmentmanager" => crate::equipment::dialog(app, ctx, true, &mut open),
         "spacemouse" => crate::spacemouse::dialog(app, ctx, &mut open),
         "language" => language(app, ctx, &mut open),
         "layers" => crate::layers::dialog(app, ctx, &mut open),
@@ -336,8 +340,8 @@ fn units(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) {
 fn about(ctx: &egui::Context, open: &mut bool) {
     let t = Tokens::get();
     let tab_id = egui::Id::unique("about_tab");
-    egui::Window::new(crate::tl!("About CADCraft"))
-        .id(egui::Id::unique("About CADCraft"))
+    egui::Window::new(crate::tl!("About MCCADCraft"))
+        .id(egui::Id::unique("About MCCADCraft"))
         .open(open)
         .default_size(vec2(820.0, 420.0))
         .collapsible(false)

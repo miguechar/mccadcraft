@@ -37,7 +37,7 @@
 	A drawing opened from a file keeps that file's format.	கோப்பிலிருந்து திறந்த வரைபடம் அந்தக் கோப்பின் வடிவமைப்பையே தக்கவைக்கும்.
 	A variable name starts with a letter and has only letters, digits and _	மாறியின் பெயர் ஓர் எழுத்தில் தொடங்கி, எழுத்துகள், இலக்கங்கள் மற்றும் _ மட்டுமே கொண்டிருக்க வேண்டும்
 	About	பற்றி
-	About CADCraft	CADCraft பற்றி
+	About MCCADCraft	MCCADCraft பற்றி
 	Absolute	முழுமையானவை
 	Add Current Scale	தற்போதைய அளவுகோலைச் சேர்
 	Add Leader	குறிப்புக்கோட்டைச் சேர்
@@ -113,8 +113,8 @@
 	ByBlock	தொகுதிப்படி
 	ByColor	நிறப்படி
 	ByLayer	அடுக்குப்படி
-	CADCraft	CADCraft
-	CADCraft Help	CADCraft உதவி
+	MCCADCraft	MCCADCraft
+	MCCADCraft Help	MCCADCraft உதவி
 	CADCraft keeps these preferences, object snap modes and drafting toggles for your user account and restores them when it starts.	CADCraft இந்த விருப்பங்களையும், பொருள் ஈர்ப்பு முறைகளையும், வரைதல் மாற்றிகளையும் உங்கள் பயனர் கணக்கிற்காகச் சேமித்து, தொடங்கும்போது மீட்டெடுக்கும்.
 	Cancel	ரத்துசெய்
 	Cartesian (x, y)	கார்ட்டீசியன் (x, y)
@@ -801,7 +801,7 @@
 	Quick Select Properties	விரைவுத் தேர்வுப் பண்புகள்
 	Quick Select...	விரைவுத் தேர்வு...
 	QuickCalc	விரைவுக் கணிப்பான்
-	Quit CADCraft	CADCraft ஐ விட்டு வெளியேறு
+	Quit MCCADCraft	MCCADCraft ஐ விட்டு வெளியேறு
 	Radius	ஆரம்
 	Raster Image	ராஸ்டர் படம்
 	Ray	கதிர்
@@ -1219,7 +1219,7 @@
 @plural	{n} contributor	{n} பங்களிப்பாளர்|{n} பங்களிப்பாளர்கள்
 	Drawing as bytes	பைட்டுகளாக வரைபடம்
 	Services	சேவைகள்
-	Hide CADCraft	CADCraft ஐ மறை
+	Hide MCCADCraft	MCCADCraft ஐ மறை
 	Hide Others	மற்றவற்றை மறை
 	Accessibility	அணுகல்தன்மை
 	Show System Cursor	கணினிச் சுட்டியைக் காண்பி

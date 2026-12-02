@@ -7,6 +7,14 @@
 
 /// Commands that read or write files, each path held to the roots where the file is touched.
 pub const FILES: &[&str] = &[
+    "mccad.project.choose",
+    "mccad.project.create",
+    "mccad.project",
+    "mcnavigator",
+    "mccad.drawing.authorize",
+    "mccad.drawing.create",
+    "mccad.drawing.register",
+    "mccad.drawing.open",
     "-linetype",
     "-plottermanager",
     "-wblock",
@@ -71,6 +79,21 @@ pub const REFUSED: &[(&str, &str)] = &[
 
 /// Commands that touch no file.
 pub const NO_FILES: &[&str] = &[
+    "mccad.project.status",
+    "mccad.project.register",
+    "mccad.auth",
+    "mccad.auth.status",
+    "mccad.auth.begin",
+    "mccad.auth.connect",
+    "mccad.auth.signout",
+    "createequipment",
+    "equipmentmanager",
+    "equipment.update",
+    "equipment.delete",
+    "equipment.insert",
+    "equipment.export",
+    "equipment.drawing",
+    "equipment.cloud",
     "ucs",
     "ucs.3point",
     "ucs.origin",

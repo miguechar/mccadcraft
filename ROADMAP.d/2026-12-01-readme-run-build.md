@@ -1,0 +1,1 @@
+Converted README presentation HTML to Markdown and added Windows development, release executable, local test-copy, installer/portable packaging, backend and Studio instructions. Distinguished local fork builds from upstream downloads. Documentation only; no binaries built or releases published.

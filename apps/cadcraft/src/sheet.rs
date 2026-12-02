@@ -32,6 +32,11 @@ pub fn start_pick(window: Arc<winit::window::Window>, ui: egui::Context) -> Star
             crate::filters(&pick).iter().fold(rfd::AsyncFileDialog::new().set_parent(&*window), |d, (label, exts)| d.add_filter(*label, exts));
         let path = |f: rfd::FileHandle| f.path().to_string_lossy().to_string();
         let answer: Answer = match pick {
+            Pick::Folder(dir) => {
+                let dialog = if dir.is_empty() { dialog } else { dialog.set_directory(dir) };
+                let picked = dialog.pick_folder();
+                Box::pin(async move { picked.await.map(path) })
+            }
             Pick::Save(name) => {
                 let picked = dialog.set_file_name(name).save_file();
                 Box::pin(async move { picked.await.map(path) })

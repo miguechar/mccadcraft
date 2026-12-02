@@ -28,7 +28,7 @@
 	= Equals	= 等于
 	> Greater than	> 大于
 	About	关于
-	About CADCraft	关于 CADCraft
+	About MCCADCraft	关于 MCCADCraft
 	Absolute	绝对
 	Add Leader	添加引线
 	Align	对齐
@@ -84,7 +84,7 @@
 	ByBlock	ByBlock
 	ByColor	ByColor
 	ByLayer	ByLayer
-	CADCraft Help	CADCraft 帮助
+	MCCADCraft Help	MCCADCraft 帮助
 	Cancel	取消
 	Cartesian (x, y)	笛卡尔坐标 (x, y)
 	Center	中心
@@ -597,7 +597,7 @@
 	Quick Select Properties	快速选择特性
 	Quick Select...	快速选择...
 	QuickCalc	快速计算器
-	Quit CADCraft	退出 CADCraft
+	Quit MCCADCraft	退出 MCCADCraft
 	Radius	半径
 	Raster Image	光栅图像
 	Raster Image Reference...	光栅图像参照...
@@ -1010,7 +1010,7 @@
 @plural	{n} contributor	{n} 位贡献者|{n} 位贡献者
 	Drawing as bytes	字节形式的图形
 	Services	服务
-	Hide CADCraft	隐藏 CADCraft
+	Hide MCCADCraft	隐藏 MCCADCraft
 	Hide Others	隐藏其他人
 	Accessibility	辅助功能
 	Show System Cursor	显示系统光标
@@ -1237,7 +1237,7 @@
 	Reinitialize	重新初始化
 	Update Data Links	更新数据链接
 	Dim scale overall	全局标注比例
-	CADCraft	CADCraft
+	MCCADCraft	MCCADCraft
 	Enter	输入
 	Temporary track point	临时追踪点
 	Plot Window	窗口打印
@@ -1525,3 +1525,36 @@ menu	View	视图
 
 # ArtCraft feature naming
 	Additional Tools	其他工具
+
+	Equipment	设备
+	Create Equipment	创建设备
+	Equipment Manager	设备管理器
+	Edit Equipment	编辑设备
+	Delete Equipment	删除设备
+	Insert Equipment	插入设备
+	Export Equipment Catalog	导出设备目录
+	Register Equipment Drawing	注册设备图纸
+	Equipment Cloud	设备云目录
+
+	MCCAD	MCCAD
+	Select Project	选择项目
+	Project Status	项目状态
+	Register Project	注册项目
+	Sign-in Status	登录状态
+	Sign In	登录
+	Complete Sign In	完成登录
+	Use Configured Sign-in	使用配置的登录
+	Sign Out	退出登录
+	MCNavigator	MCNavigator
+	Create New Drawing	创建新图纸
+	Open Project Drawing	打开项目图纸
+	Google Sign In	Google 登录
+
+	Register Project Drawing	注册项目图纸
+
+	Authorize Project Drawing	授权项目图纸
+
+	Choose Existing Project	选择现有项目
+	Create Project	创建项目
+
+	Email and Password Sign In	邮箱密码登录

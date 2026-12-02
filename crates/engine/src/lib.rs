@@ -96,6 +96,8 @@ pub enum Origin {
 
 /// The editor session: open drawings, settings, the running command and the command log.
 pub struct Session {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub project: Option<project::Project>,
     pub docs: Vec<DocState>,
     pub active: usize,
     /// Monotonic count of changes to the open drawings and the active one. A screenshot queued
@@ -212,6 +214,8 @@ impl Session {
     /// A session with no open drawing (the Start tab).
     pub fn empty() -> Self {
         Session {
+            #[cfg(not(target_arch = "wasm32"))]
+            project: None,
             docs: Vec::new(),
             active: 0,
             doc_epoch: 0,
@@ -409,3 +413,11 @@ mod tests;
 #[cfg(test)]
 #[path = "../tests/support/temp_dir.rs"]
 mod temp_dir;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod equipment_cloud;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod project;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod project_auth;

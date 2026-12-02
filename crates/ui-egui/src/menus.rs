@@ -128,8 +128,8 @@ pub const UI_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
     ("ui.dialog.dsettings", "Drafting Settings...", &[], None),
     #[cfg(not(target_arch = "wasm32"))]
     ("ui.updates.check", "Check for Updates…", &["Help", "Check for Updates…"], None),
-    ("ui.dialog.about", "About CADCraft", &["Help", "About CADCraft"], None),
-    ("ui.dialog.commands", "Command Reference", &["Help", "CADCraft Help"], Some("F1")),
+    ("ui.dialog.about", "About MCCADCraft", &["Help", "About MCCADCraft"], None),
+    ("ui.dialog.commands", "Command Reference", &["Help", "MCCADCraft Help"], Some("F1")),
     ("ui.toggle.history", "Command History", &["Window", "Command History"], Some("F2")),
     ("ui.cmdline.lines", "Command Line History Lines", &[], None),
     ("ui.cmdline.clear", "Clear Command History", &[], None),
@@ -138,7 +138,7 @@ pub const UI_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
     ("ui.shortcuts", "Keyboard Shortcuts...", &["Tools", "Customize", "Keyboard Shortcuts..."], None),
     ("ui.language", "Language", &[], None),
     ("ui.noop", "", &[], None),
-    ("ui.quit", "Quit CADCraft", &[], Some("Cmd+Q")),
+    ("ui.quit", "Quit MCCADCraft", &[], Some("Cmd+Q")),
 ];
 
 pub fn is_ui_command(id: &str) -> bool {
@@ -151,6 +151,13 @@ pub fn run_ui_command(app: &mut CadApp, id: &str, params: &Value) -> Option<Resu
 }
 
 fn route_ui_subsystems(app: &mut CadApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(r) = crate::project::route(app, id, params) {
+        return Some(r);
+    }
+    if let Some(r) = crate::equipment::route(app, id, params) {
+        return Some(r);
+    }
     if let Some(result) = crate::spacemouse::route(app, id, params) {
         return Some(result);
     }
@@ -929,7 +936,7 @@ pub fn run_transparent(app: &mut CadApp, id: &str) {
     }
 }
 
-/// CADCraft's keyboard shortcuts and function keys, each with the command it runs. Every shortcut a
+/// MCCADCraft's keyboard shortcuts and function keys, each with the command it runs. Every shortcut a
 /// command shows (its registry `key`, or a UI command's) must be here, or pressing it does nothing.
 pub(crate) fn builtin_shortcuts() -> Vec<(egui::KeyboardShortcut, &'static str)> {
     use egui::{Key, KeyboardShortcut, Modifiers};
@@ -971,7 +978,7 @@ pub(crate) fn builtin_shortcuts() -> Vec<(egui::KeyboardShortcut, &'static str)>
     ]
 }
 
-/// Keyboard shortcuts and function keys: the user's ([`crate::keys`]) and CADCraft's own.
+/// Keyboard shortcuts and function keys: the user's ([`crate::keys`]) and MCCADCraft's own.
 pub fn shortcuts(app: &mut CadApp, ctx: &egui::Context) {
     use egui::{Key, KeyboardShortcut, Modifiers};
     // A recording ends with the dialog it was started in; while it lasts the keys are its own.

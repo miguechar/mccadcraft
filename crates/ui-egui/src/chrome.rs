@@ -72,8 +72,8 @@ pub fn title_and_toolbar(app: &mut CadApp, ui: &mut egui::Ui) {
             // The empty row moves the window; it goes first so later widgets take their own clicks.
             craft_window::title_bar::empty_area(ui, Rect::from_min_size(r.min, vec2(r.width(), title_h)));
             let title = match app.session.state() {
-                Ok(st) if !app.ui.start_tab => format!("CADCraft      {}{}", st.title, if st.title.contains('.') { "" } else { ".dwg" }),
-                _ => format!("CADCraft      {}", crate::tl!("Start")),
+                Ok(st) if !app.ui.start_tab => format!("MCCADCraft      {}{}", st.title, if st.title.contains('.') { "" } else { ".dwg" }),
+                _ => format!("MCCADCraft      {}", crate::tl!("Start")),
             };
             // Centred on the traffic lights' centre line (the row's middle): with the system font
             // the capitals' middle is the text box's middle, so no optical nudge.
@@ -83,6 +83,18 @@ pub fn title_and_toolbar(app: &mut CadApp, ui: &mut egui::Ui) {
         }
         if tb_h > 0.0 {
             let row = Rect::from_min_size(pos2(r.left(), r.top() + title_h), vec2(r.width(), tb_h));
+            let equipment_width = if cfg!(target_arch = "wasm32") { 100.0_f32 } else { 190.0_f32 }.min(row.width());
+            let equipment_rect = Rect::from_min_size(pos2(row.right() - equipment_width, row.top()), vec2(equipment_width, tb_h));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(equipment_rect), |ui| {
+                ui.vertical_centered(|ui| {
+                    ui.horizontal(|ui| {
+                        #[cfg(not(target_arch = "wasm32"))]
+                        crate::project::ribbon(app, ui);
+                        crate::equipment::ribbon(app, ui);
+                    });
+                });
+            });
+            let row = Rect::from_min_max(row.min, pos2((row.right() - equipment_width).max(row.left()), row.bottom()));
             let mut x = r.left() + if app.integrated_titlebar { 120.0 } else { 12.0 };
             let size = 26.0;
             let mut clicked = None;

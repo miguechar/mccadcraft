@@ -159,14 +159,14 @@ pub fn describe(d: &Drawing, handles: &[Handle], filter: Option<&str>) -> Descri
     let all: Vec<&Entity> = handles.iter().filter(|h| seen.insert(**h)).filter_map(|h| d.entity(*h).map(|e| &**e)).collect();
     let mut types: Vec<TypeCount> = Vec::new();
     for e in &all {
-        let name = e.kind.type_name();
+        let name = cadcraft_doc::equipment::type_name(e);
         match types.iter_mut().find(|t| t.name == name) {
             Some(t) => t.count += 1,
             None => types.push(TypeCount { name, count: 1 }),
         }
     }
     let filter = filter.and_then(|f| types.iter().find(|t| t.name.eq_ignore_ascii_case(f.trim())).map(|t| t.name));
-    let ents: Vec<&Entity> = all.into_iter().filter(|e| filter.is_none_or(|f| e.kind.type_name() == f)).collect();
+    let ents: Vec<&Entity> = all.into_iter().filter(|e| filter.is_none_or(|f| cadcraft_doc::equipment::type_name(e) == f)).collect();
     let c = Ctx::new(d);
     let mut groups = Vec::new();
     if !ents.is_empty() {
@@ -176,6 +176,17 @@ pub fn describe(d: &Drawing, handles: &[Handle], filter: Option<&str>) -> Descri
         let dims: Vec<&Dimension> = ents.iter().filter_map(|e| if let EntityKind::Dimension(t) = &e.kind { Some(t) } else { None }).collect();
         // Type groups only when every described object is of that type (AutoCAD shows the
         // common properties of a mixed selection).
+        let equipment: Vec<_> = ents.iter().filter_map(|e| cadcraft_doc::equipment::of(e)).collect();
+        if equipment.len() == ents.len() {
+            groups.push(Group {
+                name: "Equipment",
+                rows: vec![
+                    c.row("equipmentName", "Name", Kind::Text, equipment.iter().map(|e| json!(e.name))).read_only(),
+                    c.row("equipmentId", "Equipment ID", Kind::Text, equipment.iter().map(|e| json!(e.id))).read_only(),
+                    c.row("equipmentMetadata", "Metadata", Kind::Text, equipment.iter().map(|e| json!(e.metadata))).read_only(),
+                ],
+            });
+        }
         if texts.len() == ents.len() {
             groups.extend(text_groups(&c, &ents, &texts));
         } else if mtexts.len() == ents.len() {

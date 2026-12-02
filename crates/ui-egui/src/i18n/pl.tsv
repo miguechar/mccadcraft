@@ -29,7 +29,7 @@
 	> Greater than	> Większe niż
 	A dimension style with this name already exists.	Styl wymiarowania o tej nazwie już istnieje.
 	About	O programie
-	About CADCraft	O programie CADCraft
+	About MCCADCraft	O programie MCCADCraft
 	Above	Nad
 	Above text	Nad tekstem
 	Absolute	Bezwzględne
@@ -122,7 +122,7 @@
 	ByBlock	ByBlock
 	ByColor	Według koloru
 	ByLayer	ByLayer
-	CADCraft Help	Pomoc CADCraft
+	MCCADCraft Help	Pomoc MCCADCraft
 	Cancel	Anuluj
 	Cartesian (x, y)	Kartezjańskie (x, y)
 	Center	Środek
@@ -691,7 +691,7 @@
 	Quick Select Properties	Właściwości szybkiego zaznaczania
 	Quick Select...	Szybkie zaznaczanie...
 	QuickCalc	Szybki kalkulator
-	Quit CADCraft	Zakończ CADCraft
+	Quit MCCADCraft	Zakończ MCCADCraft
 	Radians	Radiany
 	Radius	Promień
 	Raster Image	Obraz rastrowy
@@ -1146,7 +1146,7 @@
 	⌘↩ to finish	⌘↩ — zakończ
 	Drawing as bytes	Rysunek w postaci bajtów
 	Services	Usługi
-	Hide CADCraft	Ukryj CADCraft
+	Hide MCCADCraft	Ukryj MCCADCraft
 	Hide Others	Ukryj pozostałe
 	Accessibility	Dostępność
 	Show System Cursor	Pokaż kursor systemowy

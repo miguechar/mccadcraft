@@ -50,7 +50,7 @@ pub(super) struct Edit {
 /// The described groups after General (the palette draws General itself). Returns false when
 /// the description has none, so the palette draws its own rows for the object.
 pub(super) fn groups(ui: &mut egui::Ui, d: &Drawing, desc: &Description, ids: &[String], edit: &mut Option<Edit>, bad: &mut Option<String>) -> bool {
-    let typed: Vec<_> = desc.groups.iter().filter(|g| g.name != "General").collect();
+    let typed: Vec<_> = desc.groups.iter().filter(|g| g.name != "General" && (g.name != "Equipment" || desc.count > 1)).collect();
     if typed.is_empty() {
         return false;
     }

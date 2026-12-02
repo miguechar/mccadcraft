@@ -1,0 +1,25 @@
+{
+  "name": "mccadcraft-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "test": "node --test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=.env src/migrate.js",
+    "studio": "drizzle-kit studio --host 127.0.0.1"
+  },
+  "dependencies": {
+    "better-auth": "1.7.29",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11",
+    "@electric-sql/pglite": "0.3.14"
+  },
+  "overrides": {
+    "esbuild": "^0.25.12"
+  }
+}

@@ -1,87 +1,28 @@
-<p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
+# MCCADCraft
 
-<p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.cadcraft.png" width="128" height="128" alt="CADCraft icon: a drafting set square and compass arc on a blue grid tile">
-</p>
+A native Rust/egui CAD application based on [CADCraft](https://github.com/storytold/cadcraft).
+This fork adds MCCAD projects, MCNavigator, equipment metadata, and Postgres-backed email/password accounts using Better Auth.
 
-<h1 align="center">CADCraft</h1>
-
-<p align="center">
-  <b>Computer-aided design and drafting; an open-source, modern 2D and 3D CAD application, built in pure Rust.</b>
-</p>
-
-<p align="center">
-  A fast, open-source CAD workflow: the command line, object snaps, layers,
-  dimensions, hatches, blocks and DXF drawings you already know. It runs natively on macOS,
-  Windows, Linux and FreeBSD, and in the browser via WebAssembly.<br>
-  <i>By the ArtCraft team.</i>
-</p>
-
-<p align="center">
-  <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-0b6f88?style=flat-square&logo=rust&logoColor=white">
-  <img alt="Runs on macOS, Windows, Linux, FreeBSD and the web" src="https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20BSD%20%C2%B7%20Web-14a3c7?style=flat-square">
-  <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-0b6f88?style=flat-square">
-  <img alt="Agent-drivable over MCP" src="https://img.shields.io/badge/agents-MCP-14a3c7?style=flat-square">
-  <img alt="Status: early development" src="https://img.shields.io/badge/status-early%20development-f07a3a?style=flat-square">
-  <br>
-  <a href="https://sonarcloud.io/project/overview?id=storytold_cadcraft"><img alt="Scanned by SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
-  <a href="https://coderabbit.ai"><img alt="Reviewed by CodeRabbit" src="https://img.shields.io/coderabbit/prs/github/storytold/cadcraft?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
-<p align="center">
-  <a href="https://getartcraft.com/apps/cadcraft"><b>CADCraft on getartcraft.com</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
-  <a href="https://getartcraft.com/apps">All Crafting Apps</a>
-</p>
-
-<br>
-
-<p align="center">
-  <img src="docs/images/ui-apartment.png" alt="CADCraft with an apartment floor plan open: hatched grey walls, blue windows, green door swings, furniture outlines, yellow room names with areas, a yellow room schedule table, a multileader note and cyan dimensions with architectural ticks; Tool Sets on the left, Layers and Properties on the right, the command line at the bottom" width="100%">
-  <br><sub><b>Apartment plan</b> (<a href="examples/apartment.dxf">examples/apartment.dxf</a>): walls with pick-point hatching, TrueType MTEXT room labels, a TABLE, a multileader and architectural dimensions — built entirely from CADCraft commands.</sub>
-</p>
-
-> [!NOTE]
-> **ArtCraft is a community of artists from all walks of life.** Painters, photographers,
-> filmmakers, illustrators, designers, animators, hobbyists, and people who picked up a pencil
-> last week. If you make things, you're one of us. **[Come say hi on Discord](https://discord.gg/artcraft).**
-
-<p align="center">
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#why-cadcraft">Why CADCraft</a> ·
-  <a href="#what-works-today">What works today</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#drive-it-from-agents-mcp-and-the-cli">Agents, MCP and the CLI</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#roadmap">Roadmap</a> ·
-  <a href="#downloads">Downloads</a> ·
-  <a href="#the-crafting-apps">The Crafting Apps</a> ·
-  <a href="#license-and-credits">License and credits</a>
-</p>
+- [Run in development on Windows](#development-preview-windows)
+- [Build the Windows executable](#build-and-run-the-windows-exe)
+- [Package an installer or portable ZIP](#package-a-windows-installer-or-portable-zip)
+- [Start the backend](#start-the-backend-for-account-and-project-testing)
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/ui-layout.png" alt="A paper-space layout in CADCraft: a white sheet with a dashed printable area and a viewport showing the apartment plan at scale, the status bar showing the A1 Plan layout tab and a PAPER toggle"></td>
-    <td width="50%"><img src="docs/images/ui-bracket.png" alt="CADCraft with a mounting bracket part drawing: front view with bolt holes, centre lines and dimensions, a hatched section view, notes and a title block"></td>
-  </tr>
-  <tr>
-    <td><sub><b>Layouts</b>: paper space with viewports, page setups and PLOT to PDF. Double-click a viewport to work in model space through it.</sub></td>
-    <td><sub><b>Mounting bracket</b>: a two-view part drawing with centre lines, hidden lines, an ANSI31 section hatch and a title block.</sub></td>
-  </tr>
-</table>
+These inherited screenshots show the base CAD interface, before the custom MCCAD controls were added.
+
+![Apartment floor plan](docs/images/ui-apartment.png)
+
+[Apartment example](examples/apartment.dxf): walls, hatching, room labels, a table and architectural dimensions.
+
+![Paper-space layout](docs/images/ui-layout.png)
+
+Layouts support viewports, page setups and plotting to PDF.
+
+![Mounting bracket](docs/images/ui-bracket.png)
+
+A part drawing with multiple views, dimensions, hatching and a title block.
 
 ## Why CADCraft
 
@@ -97,7 +38,7 @@
 - **Built for agents.** Every menu item, tool and prompt is a command. Agents can type at the
   command line exactly like a person, call any command with JSON, inspect the drawing to verify
   their work, and render it — over MCP, a JSON control channel, or the CLI.
-- **Free.** MIT OR Apache-2.0, with no account and no subscription.
+- **Open source.** MIT OR Apache-2.0. Local drafting needs no account; shared project and equipment features use Better Auth sign-in.
 
 ## What works today
 
@@ -123,12 +64,140 @@ numbers):
 
 ## Quick start
 
-CADCraft requires Rust 1.95 or later.
+### Development preview (Windows)
+
+Install Rust 1.95 or newer with the MSVC toolchain, the Visual Studio C++ Build Tools,
+and the Windows SDK. Open PowerShell **in this repository's root folder** (the one
+containing `Cargo.toml`), then run:
+
+```powershell
+# Add Cargo to this terminal's PATH if necessary.
+$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+cargo run -p cadcraft -- --sample
+```
+
+This compiles and opens the native **MCCADCraft** desktop window with a sample drawing.
+It is not a webpage or a browser preview. The first build can take several minutes.
+After changing code, close the app and rerun the command; there is no automatic hot reload.
+To start without a sample drawing, use `cargo run -p cadcraft`.
+
+The desktop display name is MCCADCraft; the Cargo package and executable are still
+named `cadcraft` and `cadcraft.exe`. Local drawing and local equipment editing do not
+need the backend. Sign-in, authenticated MCNavigator operations and shared catalogs do.
+
+### Build and run the Windows .exe
+
+From the repository root:
+
+```powershell
+$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+cargo build --release -p cadcraft
+.\target\release\cadcraft.exe --sample
+```
+
+The optimized executable is **`target\release\cadcraft.exe`** by default. You can also
+double-click it in File Explorer; that starts without the sample argument. Rebuild it
+after code changes.
+
+To put a copy in a separate local test folder:
+
+```powershell
+New-Item -ItemType Directory -Force .\dist\MCCADCraft | Out-Null
+Copy-Item .\target\release\cadcraft.exe .\dist\MCCADCraft\cadcraft.exe -Force
+.\dist\MCCADCraft\cadcraft.exe
+```
+
+That copy is a snapshot: close it, rebuild, and copy it again to update it. The destination
+above is a generated test folder, not a project drawing folder. Rust and Cargo are not needed
+to run a built executable. A normal Cargo build can require the Visual C++ runtime on another
+PC; use the packaging route below for a portable build with the C runtime linked statically.
+Local builds are not automatically code-signed.
+
+The executable does **not** contain Postgres or the backend server. For shared features,
+run the backend separately and set `MCCADCRAFT_API_URL` when launching the executable.
+Database credentials and `BETTER_AUTH_SECRET` belong on the server, not beside the executable.
+
+### Package a Windows installer or portable ZIP
+
+The repository provides `packaging/windows/package.ps1` for distributable packages. It builds
+the app and CLI with a static C runtime and creates an MSI and portable ZIP. It needs
+PowerShell 7 (`pwsh`), the Rust MSVC toolchain, C++ Build Tools, Windows SDK, .NET, and WiX v5
+with its UI extension. The script header documents the prerequisites.
+
+From the repository root, after installing those prerequisites:
+
+```powershell
+# One-time WiX setup, if not already installed.
+dotnet tool install --global wix --version 5.0.2
+wix extension add -g WixToolset.UI.wixext/5.0.2
+
+# Build packages for 64-bit Intel/AMD Windows PCs.
+pwsh .\packaging\windows\package.ps1 -Arch x64
+```
+
+By default, outputs are in `dist\release`:
+
+- `cadcraft-<version>-windows-x64.msi`: install it and open the app from the Start menu.
+- `cadcraft-<version>-windows-x64-portable.zip`: extract the entire ZIP to a writable folder
+  and open `cadcraft.exe`.
+
+The ZIP includes the [portable settings marker](#portable-windows-zip). Keep `CADCraftData`
+when updating to retain settings and autosaves. Signing is skipped when signing credentials
+are absent. Packaging does not publish a release or deploy the backend. The inherited installer
+branding can still say CADCraft; changing the desktop name did not rename every packaging artifact.
+
+### Start the backend for account and project testing
+
+Use a separate terminal for the server. First configure a dedicated Postgres database and an
+ignored `backend/.env` file using the [backend setup guide](docs/backend.md). It needs
+`DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL`. For local testing,
+`BETTER_AUTH_URL` is `http://localhost:3000`.
+
+From the repository root:
+
+```powershell
+Set-Location .\backend
+npm.cmd ci
+npm.cmd run db:migrate
+npm.cmd run dev
+```
+
+Leave that terminal running. In a second terminal **at the repository root**, run:
+
+```powershell
+$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+$env:MCCADCRAFT_API_URL = "http://localhost:3000"
+cargo run -p cadcraft -- --sample
+```
+
+Or launch the already-built release executable with the same backend setting:
+
+```powershell
+$env:MCCADCRAFT_API_URL = "http://localhost:3000"
+.\target\release\cadcraft.exe
+```
+
+Use **MCCAD > Login** to sign in with email and password, or enable **Create a new account**.
+Once signed in, **Create Project** and **Choose Existing Project** become available. Drawings stay in the selected local/shared folder; Postgres holds the
+catalog and permissions. See the [project guide](docs/projects.md) and [equipment guide](docs/equipment.md).
+
+To inspect the database in Drizzle Studio, open another terminal in `backend` and run:
+
+```powershell
+npm.cmd run studio
+```
+
+For a remote backend, configure those server variables on the server, apply migrations, run
+`npm.cmd start` under your service manager, and serve it through HTTPS. Set desktop clients'
+`MCCADCRAFT_API_URL` to that HTTPS origin instead of localhost. This guide does not create a
+hosted database or deploy one automatically. Keep real credentials out of committed files.
+
+### Other platforms and the CAD command line
+
+On other desktop platforms with Rust and the appropriate native build tools:
 
 ```sh
-git clone https://github.com/storytold/cadcraft
-cd cadcraft
-cargo run --release -p cadcraft -- --sample       # opens the sample drawing
+cargo run -p cadcraft -- --sample
 ```
 
 Then try typing at the command line:
@@ -140,7 +209,8 @@ offset 0.25                     then pick the circle and a side
 zoom e                          zoom to extents
 ```
 
-The web build: `cd apps/cadcraft-web && trunk serve` (needs [trunk](https://github.com/trunk-rs/trunk)).
+The web build is separate: `cd apps/cadcraft-web && trunk serve` (needs [trunk](https://github.com/trunk-rs/trunk)).
+The MCCAD account/project UI described above currently targets the native desktop app.
 
 ### Fonts
 
@@ -326,7 +396,9 @@ Drafting feedback is not an animation effect and stays as it is: rubber bands an
 
 See [ROADMAP.md](ROADMAP.md) for the stage, measured parity and the estimate of remaining work, and [docs/gaps.md](docs/gaps.md) for everything still missing.
 
-## Downloads
+## Upstream CADCraft downloads
+
+These downloads are for upstream CADCraft and do not include this fork's MCCAD features. Build this repository using the instructions above to test MCCADCraft.
 
 **Download CADCraft** from GitHub: the [latest release](https://github.com/storytold/cadcraft/releases/latest) has every build listed below, and [all releases](https://github.com/storytold/cadcraft/releases) has earlier versions and their notes. `<ver>` in the file names is the version number, and `SHA256SUMS.txt` lists a checksum for every file.
 
@@ -348,7 +420,7 @@ See [ROADMAP.md](ROADMAP.md) for the stage, measured parity and the estimate of 
 For 32-bit Windows, [CADCraft v0.18.0](https://github.com/storytold/cadcraft/releases/tag/v0.18.0)
 was the last release with both an x86 MSI and portable ZIP.
 
-Installers and executables are code-signed.
+Upstream release installers and executables are code-signed; this does not describe local fork builds.
 
 The installer adds CADCraft to the Start menu and asks whether to add a desktop shortcut too (unticked by default). For a silent install with the desktop shortcut: `msiexec /i cadcraft-<ver>-windows-x64.msi /qn DESKTOPSHORTCUT=1`.
 A silent install is per-user by default; add `ALLUSERS=1`, from an elevated terminal or deployment tool, for an all-users install.
@@ -411,46 +483,38 @@ stand on its own.
 
 | | App | What it's for | Code | Learn more |
 |:-:|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **PhotoCraft** | Image editing: layers, masks, type and real PSD files | [GitHub](https://github.com/storytold/photocraft) | [Website](https://getartcraft.com/apps/photocraft) |
-| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **VectorCraft** | Vector illustration | [GitHub](https://github.com/storytold/vectorcraft) | [Website](https://getartcraft.com/apps/vectorcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **FilmCraft** | Video editing, color and sound | [GitHub](https://github.com/storytold/filmcraft) | [Website](https://getartcraft.com/apps/filmcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **LightCraft** | Photo library and raw development | [GitHub](https://github.com/storytold/lightcraft) | [Website](https://getartcraft.com/apps/lightcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **PdfCraft** | Reading, organizing and protecting PDFs | [GitHub](https://github.com/storytold/pdfcraft) | [Website](https://getartcraft.com/apps/pdfcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **EffectCraft** | Motion graphics and visual effects | [GitHub](https://github.com/storytold/effectcraft) | [Website](https://getartcraft.com/apps/effectcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **DesignCraft** | Page layout and publishing | [GitHub](https://github.com/storytold/designcraft) | [Website](https://getartcraft.com/apps/designcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **FigCraft** | Interface design and prototyping | [GitHub](https://github.com/storytold/figcraft) | [Website](https://getartcraft.com/apps/figcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **WordCraft** | Word processing and documents | [GitHub](https://github.com/storytold/wordcraft) | [Website](https://getartcraft.com/apps/wordcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **SoundCraft** | Audio recording and editing | [GitHub](https://github.com/storytold/soundcraft) | [Website](https://getartcraft.com/apps/soundcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **DeckCraft** | Presentations and slide decks | [GitHub](https://github.com/storytold/deckcraft) | [Website](https://getartcraft.com/apps/deckcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **CADCraft** | Computer-aided design | [GitHub](https://github.com/storytold/cadcraft) | [Website](https://getartcraft.com/apps/cadcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GridCraft** | Spreadsheets and data | [GitHub](https://github.com/storytold/gridcraft) | [Website](https://getartcraft.com/apps/gridcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **TextureCraft** | 3D texture painting | [GitHub](https://github.com/storytold/texturecraft) | [Website](https://getartcraft.com/apps/texturecraft) |
-| <img src="https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png" alt="" width="32" height="32"> | **Craft Anything** | See how any software works, then build your own | [GitHub](https://github.com/storytold/craft-anything) | [Website](https://getartcraft.com/apps/craft-anything) |
-| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft** | Parametric 3D CAD by Tangency Labs (community app) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
+| ![](https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png) | **PhotoCraft** | Image editing: layers, masks, type and real PSD files | [GitHub](https://github.com/storytold/photocraft) | [Website](https://getartcraft.com/apps/photocraft) |
+| ![](https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png) | **VectorCraft** | Vector illustration | [GitHub](https://github.com/storytold/vectorcraft) | [Website](https://getartcraft.com/apps/vectorcraft) |
+| ![](https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png) | **FilmCraft** | Video editing, color and sound | [GitHub](https://github.com/storytold/filmcraft) | [Website](https://getartcraft.com/apps/filmcraft) |
+| ![](https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png) | **LightCraft** | Photo library and raw development | [GitHub](https://github.com/storytold/lightcraft) | [Website](https://getartcraft.com/apps/lightcraft) |
+| ![](https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png) | **PdfCraft** | Reading, organizing and protecting PDFs | [GitHub](https://github.com/storytold/pdfcraft) | [Website](https://getartcraft.com/apps/pdfcraft) |
+| ![](https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png) | **EffectCraft** | Motion graphics and visual effects | [GitHub](https://github.com/storytold/effectcraft) | [Website](https://getartcraft.com/apps/effectcraft) |
+| ![](https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png) | **DesignCraft** | Page layout and publishing | [GitHub](https://github.com/storytold/designcraft) | [Website](https://getartcraft.com/apps/designcraft) |
+| ![](https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png) | **FigCraft** | Interface design and prototyping | [GitHub](https://github.com/storytold/figcraft) | [Website](https://getartcraft.com/apps/figcraft) |
+| ![](https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png) | **WordCraft** | Word processing and documents | [GitHub](https://github.com/storytold/wordcraft) | [Website](https://getartcraft.com/apps/wordcraft) |
+| ![](https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png) | **SoundCraft** | Audio recording and editing | [GitHub](https://github.com/storytold/soundcraft) | [Website](https://getartcraft.com/apps/soundcraft) |
+| ![](https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png) | **DeckCraft** | Presentations and slide decks | [GitHub](https://github.com/storytold/deckcraft) | [Website](https://getartcraft.com/apps/deckcraft) |
+| ![](https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png) | **CADCraft** | Computer-aided design | [GitHub](https://github.com/storytold/cadcraft) | [Website](https://getartcraft.com/apps/cadcraft) |
+| ![](https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png) | **GridCraft** | Spreadsheets and data | [GitHub](https://github.com/storytold/gridcraft) | [Website](https://getartcraft.com/apps/gridcraft) |
+| ![](https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png) | **TextureCraft** | 3D texture painting | [GitHub](https://github.com/storytold/texturecraft) | [Website](https://getartcraft.com/apps/texturecraft) |
+| ![](https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png) | **Craft Anything** | See how any software works, then build your own | [GitHub](https://github.com/storytold/craft-anything) | [Website](https://getartcraft.com/apps/craft-anything) |
+| ![](https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png) | **SolidCraft** | Parametric 3D CAD by Tangency Labs (community app) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
 
 And [**ArtCraft**](https://getartcraft.com/) itself, our AI image and video studio for artists who want real control.
 
-<br>
+  [![Join the ArtCraft community on Discord](https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/artcraft)
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
+### Come make things with us
 
-<h3 align="center">Come make things with us</h3>
-
-<p align="center">
   Our Discord is where artists of every kind hang out: people who paint, shoot, draw, cut film,
   set type, and people still figuring out what they like to make. Share what you're working on,
   ask for help, tell us what's broken, or tell us what you wish these tools could do.
   Whatever your medium and however long you've been at it, you're welcome here.
-</p>
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">The Crafting Apps</a> ·
-  <a href="https://getartcraft.com/apps/cadcraft">CADCraft</a>
-</p>
+  [**discord.gg/artcraft**](https://discord.gg/artcraft) ·
+  [getartcraft.com](https://getartcraft.com/) ·
+  [The Crafting Apps](https://getartcraft.com/apps) ·
+  [CADCraft](https://getartcraft.com/apps/cadcraft)
 
 ## License and credits
 
@@ -468,9 +532,8 @@ ArtCraft Team and are not covered by this license. They may be used only unmodif
 part of this repository and CADCraft, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
 Forks and modified versions must remove them.
 
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Made by the <a href="https://getartcraft.com/">ArtCraft</a> team and community.</sub>
-</p>
+  [![ArtCraft](docs/brand/artcraft-mark.svg)](https://getartcraft.com/)
+
+  Made by the [ArtCraft](https://getartcraft.com/) team and community.
 
 Tool Sets, Layers, and Properties can be regrouped, split, floated within the app window, closed, and reopened. The drawing canvas stays visible and cannot be closed or turned into a tab. Drag a panel header to a target edge or another header. Its context menu offers Float panel, Move to group, and Close panel. Existing panel toggles reopen panels at their saved location; Reset Panel Layout restores the app layout. Floating panels remain inside the current app window.
