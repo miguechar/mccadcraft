@@ -75,6 +75,11 @@ containing `Cargo.toml`), then run:
 $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 cargo run -p cadcraft -- --sample
 ```
+```
+cd /d "%USERPROFILE%\Documents\Coding\mccadcraft"
+set "MCCADCRAFT_API_URL=http://localhost:3000"
+cargo run -p cadcraft -- --sample
+```
 
 This compiles and opens the native **MCCADCraft** desktop window with a sample drawing.
 It is not a webpage or a browser preview. The first build can take several minutes.

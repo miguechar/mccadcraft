@@ -11,6 +11,9 @@ pub const FILES: &[&str] = &[
     "mccad.project.create",
     "mccad.project",
     "mcnavigator",
+    "mccad.folder.create",
+    "mccad.drawing.import",
+    "mccad.drawing.delete",
     "mccad.drawing.authorize",
     "mccad.drawing.create",
     "mccad.drawing.register",
@@ -81,6 +84,7 @@ pub const REFUSED: &[(&str, &str)] = &[
 pub const NO_FILES: &[&str] = &[
     "mccad.project.status",
     "mccad.project.register",
+    "mccad.drawing.metadata",
     "mccad.auth",
     "mccad.auth.status",
     "mccad.auth.begin",

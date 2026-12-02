@@ -99,6 +99,8 @@ pub fn cloud(operation: &str, args: Value) -> Result<Value, String> {
         "register" => ("mutation", "projects:register"),
         "access" => ("query", "projects:access"),
         "drawings" => ("query", "projects:drawings"),
+        "deleteDrawing" => ("mutation", "projects:deleteDrawing"),
+        "updateDrawing" => ("mutation", "projects:updateDrawing"),
         "addDrawing" => ("mutation", "projects:addDrawing"),
         _ => ("query", "projects:list"),
     };
@@ -108,7 +110,7 @@ fn authorize(p: &Project) -> Result<(), String> {
     cloud("access", json!({"projectId":p.id}))?;
     Ok(())
 }
-fn visit(p: &Project, dir: &Path, rows: &mut Vec<Value>, folders: &mut usize) -> Result<(), String> {
+fn visit(p: &Project, dir: &Path, rows: &mut Vec<Value>, folders: &mut Vec<String>) -> Result<(), String> {
     crate::file_access::check_read(dir)?;
     let resolved = std::fs::canonicalize(dir).map_err(|_| "Cannot resolve project folder")?;
     if !resolved.starts_with(&p.root) {
@@ -117,8 +119,10 @@ fn visit(p: &Project, dir: &Path, rows: &mut Vec<Value>, folders: &mut usize) ->
     if dir.strip_prefix(&p.root).map_err(|_| "Folder is outside the project")?.components().count() > 64 {
         return Err("Project folder nesting exceeds the supported depth".into());
     }
-    *folders += 1;
-    if *folders > 10000 {
+    if dir != p.root {
+        folders.push(dir.strip_prefix(&p.root).map_err(|_| "Folder outside project")?.to_str().ok_or("Invalid folder name")?.replace('\\', "/"));
+    }
+    if folders.len() > 10000 {
         return Err("Project has too many folders; narrow its root".into());
     }
     crate::file_access::check_read(dir)?;
@@ -149,22 +153,67 @@ fn visit(p: &Project, dir: &Path, rows: &mut Vec<Value>, folders: &mut usize) ->
     }
     Ok(())
 }
+const STANDARD_FOLDERS: &[&str] = &["Template", "Models", "Models/Electrical", "Models/Structure", "Models/Piping", "Models/HVAC"];
+
+// Empty standard folders are visible even in older projects. Materialize them on the first write.
+fn prepare_parent(p: &Project, name: &str) -> Result<(), String> {
+    if let Some((parent, _)) = name.rsplit_once('/')
+        && STANDARD_FOLDERS.contains(&parent)
+    {
+        ensure_folders(p, parent)?;
+    }
+    Ok(())
+}
+
+fn ensure_folders(p: &Project, relative: &str) -> Result<(), String> {
+    let mut parents = PathBuf::new();
+    for part in relative.split('/') {
+        if part.is_empty() || part == "." || part == ".." || part.contains(['\\', ':']) {
+            return Err("Use a relative project folder name".into());
+        }
+        parents.push(part);
+        let name = parents.to_str().ok_or("Invalid folder name")?.replace('\\', "/");
+        let path = project_path(p, &name)?;
+        crate::file_access::check_read(&path)?;
+        match std::fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_dir() => continue,
+            Ok(_) => return Err(format!("Project folder is not a directory: {name}")),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.to_string()),
+        }
+        crate::file_access::check_write(&path)?;
+        if let Err(e) = std::fs::create_dir(&path)
+            && !(e.kind() == std::io::ErrorKind::AlreadyExists && std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_dir()))
+        {
+            return Err(e.to_string());
+        }
+    }
+    Ok(())
+}
 pub fn drawings(p: &Project) -> Result<Value, String> {
     authorize(p)?;
     let mut rows = Vec::new();
-    visit(p, &p.root, &mut rows, &mut 0)?;
+    let mut folders = Vec::new();
+    visit(p, &p.root, &mut rows, &mut folders)?;
     let remote = cloud("drawings", json!({"projectId":p.id}))?;
     for row in remote["drawings"].as_array().into_iter().flatten() {
         if let Some(local) = rows.iter_mut().find(|r| r["name"] == row["name"]) {
+            local["title"] = row["title"].clone();
+            local["revision"] = row["revision"].clone();
+            local["metadata"] = row["metadata"].clone();
+            local["creator"] = row["creator"].clone();
             local["registered"] = json!(true);
         } else {
-            rows.push(json!({"name":row["name"],"local":false,"registered":true}));
+            rows.push(json!({"name":row["name"],"title":row["title"],"revision":row["revision"],"metadata":row["metadata"],"creator":row["creator"],"local":false,"registered":true}));
         }
     }
     rows.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
-    Ok(json!({"drawings":rows,"projectId":p.id,"truncated":remote["truncated"]}))
+    folders.extend(STANDARD_FOLDERS.iter().map(|s| s.to_string()));
+    folders.sort();
+    folders.dedup();
+    Ok(json!({"folders":folders,"drawings":rows,"projectId":p.id,"truncated":remote["truncated"]}))
 }
-fn child(p: &Project, name: &str) -> Result<PathBuf, String> {
+fn project_path(p: &Project, name: &str) -> Result<PathBuf, String> {
     if name.is_empty() || name.len() > 240 || name.contains(['\\', ':']) || !Path::new(name).components().all(|c| matches!(c, Component::Normal(_))) {
         return Err("Use a relative drawing name inside the project".into());
     }
@@ -174,31 +223,111 @@ fn child(p: &Project, name: &str) -> Result<PathBuf, String> {
     if !resolved.starts_with(&p.root) {
         return Err("Drawing folder is outside the project".into());
     }
+    Ok(path)
+}
+pub fn create_folder(p: &Project, name: &str) -> Result<Value, String> {
+    authorize(p)?;
+    create_folder_path(p, name)?;
+    Ok(json!({"name":name}))
+}
+fn create_folder_path(p: &Project, name: &str) -> Result<(), String> {
+    if name.len() > 240 || name.contains(['\\', ':']) || name.split('/').any(|part| part.is_empty() || part == "." || part == "..") {
+        return Err("Enter a relative folder path inside the project".into());
+    }
+    if let Some((parent, _)) = name.rsplit_once('/') {
+        ensure_folders(p, parent)?;
+    }
+
+    let path = project_path(p, name)?;
+    crate::file_access::check_write(&path)?;
+    std::fs::create_dir(path).map_err(|e| e.to_string())?;
+    Ok(())
+}
+fn child(p: &Project, name: &str) -> Result<PathBuf, String> {
+    let path = project_path(p, name)?;
     if !path.extension().and_then(|v| v.to_str()).is_some_and(|v| v.eq_ignore_ascii_case("dwg") || v.eq_ignore_ascii_case("dxf")) {
         return Err("Use a DWG or DXF drawing name".into());
     }
     Ok(path)
 }
-pub fn create_drawing(p: &Project, name: &str) -> Result<Value, String> {
+pub fn create_drawing(p: &Project, name: &str, title: &str, revision: &str, metadata: &Value) -> Result<Value, String> {
     authorize(p)?;
     let io = crate::cmd::file::io().ok_or("Drawing I/O is not available")?;
+    if title.len() > 512 {
+        return Err("Drawing title exceeds 512 bytes".into());
+    }
+    if revision.len() > 64
+        || !(metadata.is_null()
+            || metadata.as_object().is_some_and(|m| {
+                m.len() <= 32 && m.iter().all(|(k, v)| !k.trim().is_empty() && k.len() <= 128 && v.as_str().is_some_and(|s| s.len() <= 1024))
+            }))
+    {
+        return Err("Invalid drawing revision or metadata".into());
+    }
     write_new_drawing(p, name, io)?;
-    cloud("addDrawing", json!({"projectId":p.id,"name":name})).map_err(|_| {
+    cloud("addDrawing", json!({"projectId":p.id,"name":name,"title":title,"revision":revision,"metadata":metadata})).map_err(|_| {
         "Drawing was created locally, but backend registration failed. It remains visible in MCNavigator; refresh and retry registration.".to_string()
     })?;
     Ok(json!({"name":name,"projectId":p.id,"created":true}))
 }
 fn write_new_drawing(p: &Project, name: &str, io: &crate::cmd::file::IoHooks) -> Result<(), String> {
+    let d = cadcraft_doc::Drawing::new_imperial();
+    write_project_file(p, name, &(io.write)(&d, name)?)
+}
+fn write_project_file(p: &Project, name: &str, bytes: &[u8]) -> Result<(), String> {
+    prepare_parent(p, name)?;
     let path = child(p, name)?;
     crate::file_access::check_write(&path)?;
-    let d = cadcraft_doc::Drawing::new_imperial();
-    let bytes = (io.write)(&d, name)?;
     let mut f = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&path)
         .map_err(|_| "Cannot create drawing; existing files are never overwritten")?;
-    f.write_all(&bytes).and_then(|_| f.sync_all()).map_err(|_| "Drawing write failed; inspect the project folder before retrying")?;
+    f.write_all(bytes).and_then(|_| f.sync_all()).map_err(|_| "Drawing write failed; inspect the project folder before retrying")?;
+    Ok(())
+}
+#[cfg(not(target_arch = "wasm32"))]
+pub fn import_drawing(p: &Project, source: &str, folder: &str) -> Result<Value, String> {
+    authorize(p)?;
+    let io = crate::cmd::file::io().ok_or("Drawing I/O is not available")?;
+    let name = copy_drawing(p, source, folder, io)?;
+    cloud("addDrawing", json!({"projectId":p.id,"name":name}))
+        .map_err(|_| "Drawing imported locally. Refresh and register it to finish adding it to the catalog.".to_owned())?;
+    Ok(json!({"name":name}))
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn copy_drawing(p: &Project, source: &str, folder: &str, io: &crate::cmd::file::IoHooks) -> Result<String, String> {
+    crate::file_access::check_read(source)?;
+    let source_path = Path::new(source);
+    let filename = source_path.file_name().and_then(|n| n.to_str()).ok_or("Invalid source filename")?;
+    let name = if folder.is_empty() { filename.to_owned() } else { format!("{folder}/{filename}") };
+    prepare_parent(p, &name)?;
+    child(p, &name)?;
+    let bytes = crate::capped_read::read_capped(source_path, crate::cmd::file::MAX_DRAWING_BYTES).map_err(|e| e.to_string())?;
+    (io.read)(&bytes, source)?;
+    write_project_file(p, &name, &bytes)?;
+    Ok(name)
+}
+#[cfg(target_arch = "wasm32")]
+pub fn import_drawing(_: &Project, _: &str, _: &str) -> Result<Value, String> {
+    Err("Drawing file import requires the desktop app".into())
+}
+
+pub fn delete_drawing(p: &Project, name: &str, catalog_only: bool) -> Result<Value, String> {
+    authorize(p)?;
+    if !catalog_only {
+        remove_local_drawing(p, name)?;
+    }
+    cloud("deleteDrawing", json!({"projectId":p.id,"name":name}))
+        .map_err(|e| if catalog_only { e } else { format!("Local drawing deleted. Refresh and retry catalog removal: {e}") })
+}
+fn remove_local_drawing(p: &Project, name: &str) -> Result<(), String> {
+    let path = child(p, name)?;
+    crate::file_access::check_write(&path)?;
+    if !std::fs::symlink_metadata(&path).map_err(|e| e.to_string())?.is_file() {
+        return Err("Choose a regular drawing file".into());
+    }
+    std::fs::remove_file(path).map_err(|e| e.to_string())?;
     Ok(())
 }
 pub fn authorized_path(p: &Project, name: &str) -> Result<PathBuf, String> {
@@ -249,7 +378,10 @@ mod tests {
         std::fs::write(dir.join("Deck/Plan.dwg"), []).unwrap();
         std::fs::write(dir.join("Notes.txt"), []).unwrap();
         let mut rows = Vec::new();
-        visit(&p, &p.root, &mut rows, &mut 0).unwrap();
+        std::fs::create_dir(dir.join("Deck/Empty")).unwrap();
+        let mut folders = Vec::new();
+        visit(&p, &p.root, &mut rows, &mut folders).unwrap();
+        assert!(folders.iter().any(|name| name == "Deck/Empty"));
         assert_eq!(rows.iter().map(|v| v["name"].as_str().unwrap()).collect::<Vec<_>>(), vec!["Deck/Plan.dwg"]);
         assert!(child(&p, "../escape.dwg").is_err());
         assert!(child(&p, "C:/escape.dwg").is_err());
@@ -271,11 +403,44 @@ mod tests {
         assert_eq!(std::fs::read(dir.join("General.dxf")).unwrap(), before);
     }
     #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn importing_and_deleting_a_nested_copy_preserves_the_source() {
+        let io = crate::cmd::file::IoHooks {
+            read: |b, n| cadcraft_io::read(b, n).map_err(|e| e.to_string()),
+            write: |d, n| cadcraft_io::write(d, n).map_err(|e| e.to_string()),
+            plot: None,
+        };
+        let external = TempDir::new("drawing-source");
+        let source = external.join("Plan.dxf");
+        let bytes = (io.write)(&cadcraft_doc::Drawing::new_metric(), "Plan.dxf").unwrap();
+        std::fs::write(&source, &bytes).unwrap();
+        let dir = TempDir::new("drawing-destination");
+        let p = select(dir.to_str().unwrap(), Some("Example")).unwrap();
+        std::fs::create_dir(dir.join("Deck")).unwrap();
+        let name = copy_drawing(&p, source.to_str().unwrap(), "Deck", &io).unwrap();
+        assert_eq!(std::fs::read(dir.join(&name)).unwrap(), bytes);
+        assert!(copy_drawing(&p, source.to_str().unwrap(), "Deck", &io).is_err());
+        remove_local_drawing(&p, &name).unwrap();
+        assert!(!dir.join(name).exists());
+        assert_eq!(std::fs::read(source).unwrap(), bytes);
+    }
+    #[test]
+    fn standard_folders_accept_drawings_and_custom_nested_folders() {
+        let dir = TempDir::new("navigator-folders");
+        let project = select(dir.to_str().unwrap(), Some("Example")).unwrap();
+        write_project_file(&project, "Models/Electrical/Plan.dxf", b"example").unwrap();
+        create_folder_path(&project, "Models/Electrical/Deck/Lighting").unwrap();
+        assert!(dir.join("Models/Electrical/Deck/Lighting").is_dir());
+        assert!(dir.join("Models/Electrical/Plan.dxf").is_file());
+        assert!(create_folder_path(&project, "Outside/../Other").is_err());
+        assert!(!dir.join("Outside").exists());
+    }
+    #[test]
     fn selecting_a_project_does_not_grant_unauthenticated_drawing_access() {
         let dir = TempDir::new("project-auth");
         let p = select(dir.to_str().unwrap(), Some("Example")).unwrap();
         assert!(drawings(&p).is_err());
-        assert!(create_drawing(&p, "Unauthorized.dxf").is_err());
+        assert!(create_drawing(&p, "Unauthorized.dxf", "", "", &Value::Null).is_err());
         assert!(!dir.join("Unauthorized.dxf").exists());
     }
 }

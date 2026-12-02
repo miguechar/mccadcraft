@@ -1555,6 +1555,10 @@ menu	View	视图
 	Authorize Project Drawing	授权项目图纸
 
 	Choose Existing Project	选择现有项目
+	Drawing Metadata	图纸元数据
+	Import Drawing	导入图纸
+	Delete Drawing	删除图纸
+	Create Folder	创建文件夹
 	Create Project	创建项目
 
 	Email and Password Sign In	邮箱密码登录

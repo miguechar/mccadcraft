@@ -31,10 +31,23 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("mccad.auth.connect", "Use Configured Sign-in", connect).enabled(always).noundo(),
         CommandSpec::new("mccad.auth.signout", "Sign Out", signout).enabled(always).noundo(),
         CommandSpec::new("mcnavigator", "MCNavigator", list).menu(&["Tools", "MCCAD", "MCNavigator"]).enabled(always).noundo(),
+        CommandSpec::new("mccad.drawing.metadata","Drawing Metadata",update_metadata).enabled(authenticated).noundo().params("{name,title,revision,metadata}: update drawing catalog fields"),
+        CommandSpec::new("mccad.folder.create", "Create Folder", create_folder)
+            .enabled(authenticated)
+            .noundo()
+            .params("{name: relative folder path}"),
+        CommandSpec::new("mccad.drawing.import", "Import Drawing", import_drawing)
+            .enabled(authenticated)
+            .noundo()
+            .params("{source,folder?}: copy an external drawing into a project folder"),
+        CommandSpec::new("mccad.drawing.delete", "Delete Drawing", delete_drawing)
+            .enabled(authenticated)
+            .noundo()
+            .params("{name,confirm:true,catalogOnly?:bool}: delete a project drawing"),
         CommandSpec::new("mccad.drawing.create", "Create New Drawing", create)
             .enabled(always)
             .noundo()
-            .params("{name: relative DWG/DXF filename}: create and register a project drawing without overwriting"),
+            .params("{name: relative DWG/DXF filename, title?, revision?, metadata?: object of text values}: create and register a project drawing without overwriting"),
         CommandSpec::new("mccad.drawing.authorize", "Authorize Project Drawing", authorize_drawing)
             .enabled(always)
             .noundo()
@@ -81,8 +94,38 @@ fn signout(_: &mut Session, _: &Value) -> Result<Value> {
 fn list(s: &mut Session, _: &Value) -> Result<Value> {
     crate::project::drawings(selected(s)?).map_err(err)
 }
+fn import_drawing(s: &mut Session, p: &Value) -> Result<Value> {
+    crate::project::import_drawing(
+        selected(s)?,
+        str_param(p, "source").ok_or_else(|| bad("mccad", "Choose a drawing to import"))?,
+        str_param(p, "folder").unwrap_or(""),
+    )
+    .map_err(err)
+}
+fn delete_drawing(s: &mut Session, p: &Value) -> Result<Value> {
+    if p["confirm"] != true {
+        return Err(bad("mccad", "Confirm drawing deletion"));
+    }
+    crate::project::delete_drawing(selected(s)?, str_param(p, "name").ok_or_else(|| bad("mccad", "Choose a drawing"))?, p["catalogOnly"] == true)
+        .map_err(err)
+}
+fn update_metadata(s: &mut Session, p: &Value) -> Result<Value> {
+    let mut args = p.as_object().ok_or_else(|| bad("mccad", "Enter drawing metadata"))?.clone();
+    args.insert("projectId".into(), json!(selected(s)?.id));
+    crate::project::cloud("updateDrawing", Value::Object(args)).map_err(err)
+}
+fn create_folder(s: &mut Session, p: &Value) -> Result<Value> {
+    crate::project::create_folder(selected(s)?, str_param(p, "name").ok_or_else(|| bad("mccad", "Enter a folder name"))?).map_err(err)
+}
 fn create(s: &mut Session, p: &Value) -> Result<Value> {
-    crate::project::create_drawing(selected(s)?, str_param(p, "name").ok_or_else(|| bad("mccad", "Enter a drawing filename"))?).map_err(err)
+    crate::project::create_drawing(
+        selected(s)?,
+        str_param(p, "name").ok_or_else(|| bad("mccad", "Enter a drawing filename"))?,
+        str_param(p, "title").unwrap_or(""),
+        str_param(p, "revision").unwrap_or(""),
+        &p["metadata"],
+    )
+    .map_err(err)
 }
 fn open(s: &mut Session, p: &Value) -> Result<Value> {
     crate::project::open_drawing(s, str_param(p, "name").ok_or_else(|| bad("mccad", "Choose a drawing"))?)

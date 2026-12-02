@@ -6,6 +6,18 @@ use std::sync::{Arc, Mutex};
 struct View {
     name: String,
     drawing: String,
+    title: String,
+    edit_name: String,
+    revision: String,
+    metadata: Vec<(String, String)>,
+    folder: String,
+    new_folder: String,
+    form: Option<CreateForm>,
+    selection: String,
+    confirm_delete: Option<String>,
+    import_file: Arc<Mutex<Option<(String, String)>>>,
+    preview: Option<egui::TextureHandle>,
+    project: String,
     message: String,
     email: String,
     password: String,
@@ -15,6 +27,12 @@ struct View {
     load_attempt: String,
     auth_revision: u64,
     work: Option<Work>,
+}
+#[derive(Clone, Copy, PartialEq)]
+enum CreateForm {
+    Metadata,
+    Drawing,
+    Folder,
 }
 #[derive(Clone)]
 struct Work {
@@ -104,7 +122,19 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, kind: &str, open: &mut bool
     let mut view = ctx.data_mut(|d| d.get_temp::<View>(id())).unwrap_or_default();
     let current = project_id(app);
     let auth_revision = cadcraft_engine::project_auth::status()["revision"].as_u64().unwrap_or(0);
-    if view.auth_revision != auth_revision {
+    if view.auth_revision != auth_revision || view.project != current {
+        view.project = current.clone();
+        view.form = None;
+        view.confirm_delete = None;
+        view.import_file = Default::default();
+        view.folder.clear();
+        view.selection.clear();
+        view.preview = None;
+        view.title.clear();
+        view.revision.clear();
+        view.metadata.clear();
+        view.new_folder.clear();
+        view.drawing.clear();
         view.rows = Value::Null;
         view.load_attempt.clear();
         view.auth_revision = auth_revision;
@@ -128,9 +158,23 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, kind: &str, open: &mut bool
                                 worker(&mut view, ctx, "register", p.id.clone(), move || registered("mccad.project.register", Some(p), json!({})));
                             }
                         }
+                        "preview" => {
+                            view.preview = ctx.data_mut(|d| d.remove_temp::<Option<egui::TextureHandle>>(id().with("preview")).flatten());
+                            view.message.clear();
+                        }
+                        "folder" => {
+                            view.folder = v["name"].as_str().unwrap_or_default().into();
+                            view.form = None;
+                            view.new_folder.clear();
+                            view.selection.clear();
+                            view.preview = None;
+                            view.load_attempt.clear();
+                            view.message.clear();
+                        }
                         "open" => {
                             if let Some(path) = v["path"].as_str() {
                                 app.open_path(std::path::Path::new(path));
+                                *open = false;
                                 view.message.clear();
                             }
                         }
@@ -138,11 +182,29 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, kind: &str, open: &mut bool
                             view.rows = v;
                             view.message.clear();
                         }
-                        "registerDrawing" | "create" => {
+                        "delete" => {
+                            view.selection.clear();
+                            view.preview = None;
+                            view.rows = Value::Null;
+                            view.load_attempt.clear();
+                            view.message = crate::tl!("Drawing deleted").into();
+                        }
+                        "import" | "registerDrawing" | "create" => {
+                            if let Some(name) = v["name"].as_str() {
+                                view.selection = name.to_owned();
+                                view.preview = None;
+                            }
+
                             view.rows = Value::Null;
                             view.load_attempt.clear();
                             view.message = crate::tl!("Drawing saved in the project catalog.").into();
-                            view.drawing.clear();
+                            if work.kind == "create" {
+                                view.form = None;
+                                view.drawing.clear();
+                                view.title.clear();
+                                view.revision.clear();
+                                view.metadata.clear();
+                            }
                         }
                         "register" => {
                             view.load_attempt.clear();
@@ -156,6 +218,16 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, kind: &str, open: &mut bool
             }
         }
     }
+    if view.work.is_none()
+        && let Some(p) = app.session.project.clone()
+    {
+        let import = view.import_file.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+        if let Some((source, folder)) = import {
+            worker(&mut view, ctx, "import", p.id.clone(), move || {
+                registered("mccad.drawing.import", Some(p), json!({"source":source,"folder":folder}))
+            });
+        }
+    }
     let title = match kind {
         "mccad.project" => "Projects",
         "mccad.project.create" => "Create Project",
@@ -163,9 +235,10 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, kind: &str, open: &mut bool
         _ => "MCNavigator",
     };
     let mut cancel = false;
-    let mut open_request = None;
-    let mut register_request = None;
-    egui::Window::new(crate::i18n::t(title)).id(egui::Id::unique(title)).open(open).default_size(egui::vec2(640.0, 440.0)).show(ctx, |ui| {
+    let mut requests = CatalogRequests::default();
+    let width = if kind == "mcnavigator" { 880.0 } else { 640.0 };
+    egui::Window::new(crate::i18n::t(title)).id(egui::Id::unique(title)).open(open).default_size(egui::vec2(width, 440.0)).show(ctx, |ui| {
+        let window_height = ui.available_height();
         egui::ScrollArea::vertical().show(ui, |ui| {
             if let Some(p) = &app.session.project {
                 ui.label(format!("{}: {}", crate::tl!("Project"), p.name));
@@ -271,41 +344,127 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, kind: &str, open: &mut bool
                     }
                 }
                 ui.add_enabled_ui(signed && app.session.project.is_some() && view.work.is_none(), |ui| {
-                    if ui.button(crate::tl!("Refresh Drawings")).clicked()
-                        && let Some(p) = app.session.project.clone()
-                    {
-                        worker(&mut view, ctx, "list", p.id.clone(), move || project_drawings(p));
-                    }
-                    if view.rows["projectId"] == current {
-                        for row in view.rows["drawings"].as_array().into_iter().flatten() {
-                            if let Some(name) = row["name"].as_str() {
-                                ui.horizontal(|ui| {
-                                    ui.label(name);
-                                    if row["local"] == true && row["registered"] != true && ui.button(crate::tl!("Register Drawing")).clicked() {
-                                        register_request = Some(name.to_string());
-                                    }
-                                    if row["local"] == true && ui.button(crate::tl!("Open Drawing")).clicked() {
-                                        open_request = Some(name.to_string());
-                                    } else if row["local"] != true {
-                                        ui.label(crate::tl!("Not available in this local project folder"));
-                                    }
+                    ui.horizontal_wrapped(|ui| {
+                        if ui.button(crate::tl!("Create New Drawing")).clicked() {
+                            view.title.clear();
+                            view.revision.clear();
+                            view.metadata.clear();
+                            view.form = Some(CreateForm::Drawing);
+                        }
+                        if ui.button(crate::tl!("Create Folder")).clicked() {
+                            view.form = Some(CreateForm::Folder);
+                        }
+                        if ui.button(crate::tl!("Import Drawing")).clicked() {
+                            let slot = view.import_file.clone();
+                            let folder = view.folder.clone();
+                            let result = app.pick_then_open(crate::Pick::Open, move |_, source| {
+                                *slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((source, folder));
+                                Ok(Value::Null)
+                            });
+                            match result {
+                                Some(Err(e)) => view.message = e,
+                                None => view.message = crate::tl!("Drawing file selection is unavailable").into(),
+                                _ => {}
+                            }
+                        }
+                        if ui.button(crate::tl!("Refresh Drawings")).clicked()
+                            && let Some(p) = app.session.project.clone()
+                        {
+                            worker(&mut view, ctx, "list", p.id.clone(), move || project_drawings(p));
+                        }
+                    });
+                    let prefix = if view.folder.is_empty() { String::new() } else { format!("{}/", view.folder) };
+                    match view.form {
+                        Some(CreateForm::Folder) => {
+                            ui.label(format!("{}: /{}", crate::tl!("Parent Folder"), view.folder));
+                            let folder_label = ui.label(crate::tl!("New folder name"));
+                            ui.text_edit_singleline(&mut view.new_folder).labelled_by(folder_label.id);
+                            if ui.add_enabled(!view.new_folder.trim().is_empty(), egui::Button::new(crate::tl!("Create"))).clicked()
+                                && let Some(p) = app.session.project.clone()
+                            {
+                                let name = format!("{prefix}{}", view.new_folder.trim());
+                                worker(&mut view, ctx, "folder", p.id.clone(), move || {
+                                    registered("mccad.folder.create", Some(p), json!({"name":name}))
                                 });
                             }
                         }
+                        Some(CreateForm::Drawing | CreateForm::Metadata) => {
+                            let editing = view.form == Some(CreateForm::Metadata);
+                            if editing {
+                                ui.strong(&view.edit_name);
+                            }
+                            let title_label = ui.label(crate::tl!("Drawing title"));
+                            ui.text_edit_singleline(&mut view.title).labelled_by(title_label.id);
+                            craft_ui::ComboBox::from_label(crate::tl!("Revision"))
+                                .selected_text(if view.revision.is_empty() { crate::tl!("Unspecified") } else { &view.revision })
+                                .show_ui(ui, |ui| {
+                                    ui.selectable_value(&mut view.revision, String::new(), crate::tl!("Unspecified"));
+                                    for revision in ('0'..='9').chain('A'..='Z') {
+                                        ui.selectable_value(&mut view.revision, revision.to_string(), revision.to_string());
+                                    }
+                                });
+                            if ui.add_enabled(view.metadata.len() < 32, egui::Button::new(crate::tl!("Add metadata field"))).clicked() {
+                                view.metadata.push(Default::default());
+                            }
+                            let mut remove = None;
+                            for (index, (key, value)) in view.metadata.iter_mut().enumerate() {
+                                ui.horizontal_wrapped(|ui| {
+                                    let label = ui.label(crate::tl!("Field name"));
+                                    ui.text_edit_singleline(key).labelled_by(label.id);
+                                    let label = ui.label(crate::tl!("Value"));
+                                    ui.text_edit_singleline(value).labelled_by(label.id);
+                                    if ui.button(crate::tl!("Remove")).clicked() {
+                                        remove = Some(index);
+                                    }
+                                });
+                            }
+                            if let Some(index) = remove {
+                                view.metadata.remove(index);
+                            }
+                            if !editing {
+                                ui.name_inputs(crate::tl!("New drawing filename"), |ui| {
+                                    ui.add(egui::TextEdit::singleline(&mut view.drawing).hint_text(crate::tl!("New drawing filename (DWG or DXF)")));
+                                });
+                            }
+                            if ui
+                                .add_enabled(
+                                    editing || !view.drawing.trim().is_empty(),
+                                    egui::Button::new(if editing { crate::tl!("Save") } else { crate::tl!("Create") }),
+                                )
+                                .clicked()
+                                && let Some(p) = app.session.project.clone()
+                            {
+                                let name = if editing { view.edit_name.clone() } else { format!("{prefix}{}", view.drawing.trim()) };
+                                let title = view.title.trim().to_owned();
+                                let revision = view.revision.clone();
+                                let metadata: serde_json::Map<String, Value> =
+                                    view.metadata.iter().map(|(k, v)| (k.trim().to_owned(), json!(v))).collect();
+                                if metadata.len() != view.metadata.len() || metadata.contains_key("") {
+                                    view.message = crate::tl!("Enter a unique name for each metadata field").into();
+                                    return;
+                                }
+
+                                worker(&mut view, ctx, "create", p.id.clone(), move || {
+                                    registered(
+                                        if editing { "mccad.drawing.metadata" } else { "mccad.drawing.create" },
+                                        Some(p),
+                                        json!({"name":name,"title":title,"revision":revision,"metadata":metadata}),
+                                    )
+                                });
+                            }
+                        }
+                        None => {}
+                    }
+                    if view.form.is_some() && ui.button(crate::tl!("Cancel")).clicked() {
+                        view.form = None;
+                    }
+                    if view.rows["projectId"] == current {
+                        requests = catalog(ui, &mut view, window_height);
                     }
                     if view.rows["truncated"] == true {
                         ui.label(crate::tl!("Additional project drawings are not shown"));
                     }
                     ui.separator();
-                    ui.name_inputs(crate::tl!("New drawing filename"), |ui| {
-                        ui.add(egui::TextEdit::singleline(&mut view.drawing).hint_text(crate::tl!("New drawing filename (DWG or DXF)")));
-                    });
-                    if ui.button(crate::tl!("Create New Drawing")).clicked()
-                        && let Some(p) = app.session.project.clone()
-                    {
-                        let name = view.drawing.clone();
-                        worker(&mut view, ctx, "create", p.id.clone(), move || registered("mccad.drawing.create", Some(p), json!({"name":name})));
-                    }
                 });
             }
             if view.work.is_some() {
@@ -316,23 +475,191 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, kind: &str, open: &mut bool
             }
         });
     });
-    if let Some(name) = open_request
+    if let Some(name) = requests.preview
+        && let Some(p) = app.session.project.clone()
+    {
+        let preview_ctx = ctx.clone();
+        let paper = Tokens::get().paper;
+        let raster =
+            cadcraft_render::raster::RasterOptions { background: cadcraft_color::Rgb(paper.r(), paper.g(), paper.b()), ..Default::default() };
+        worker(&mut view, ctx, "preview", p.id.clone(), move || {
+            let mut session = cadcraft_engine::Session::empty();
+            session.project = Some(p);
+            session.execute("mccad.drawing.open", &json!({"name":name})).map_err(|e| e.to_string())?;
+            let drawing = session.doc().map_err(|e| e.to_string())?;
+            let list = cadcraft_render::build(drawing, &session.layout_space(), &Default::default());
+            let viewport = cadcraft_render::raster::View::fit(&list.bounds, 1280, 960, 0.06);
+            let pix = cadcraft_render::raster::render(&list, &viewport, &raster).ok_or("Unable to render drawing preview")?;
+            let image = egui::ColorImage::from_rgba_premultiplied([1280, 960], pix.data());
+            let texture = preview_ctx.load_texture("Drawing preview", image, Default::default());
+            preview_ctx.data_mut(|d| d.insert_temp(id().with("preview"), Some(texture)));
+            Ok(Value::Null)
+        });
+    }
+    if let Some((name, catalog_only)) = requests.delete
+        && let Some(p) = app.session.project.clone()
+    {
+        worker(&mut view, ctx, "delete", p.id.clone(), move || {
+            registered("mccad.drawing.delete", Some(p), json!({"name":name,"confirm":true,"catalogOnly":catalog_only}))
+        });
+    }
+    if let Some(name) = requests.open
         && let Some(p) = app.session.project.clone()
     {
         worker(&mut view, ctx, "open", p.id.clone(), move || registered("mccad.drawing.authorize", Some(p), json!({"name":name})));
     }
-    if let Some(name) = register_request
+    if let Some(name) = requests.register
         && let Some(p) = app.session.project.clone()
     {
         worker(&mut view, ctx, "registerDrawing", p.id.clone(), move || registered("mccad.drawing.register", Some(p), json!({"name":name})));
     }
     if !*open {
+        view.confirm_delete = None;
         view.password.clear();
     }
     if cancel {
         *open = false;
     }
     ctx.data_mut(|d| d.insert_temp(id(), view));
+}
+
+#[derive(Default)]
+struct CatalogRequests {
+    open: Option<String>,
+    preview: Option<String>,
+    register: Option<String>,
+    delete: Option<(String, bool)>,
+}
+fn catalog(ui: &mut egui::Ui, view: &mut View, window_height: f32) -> CatalogRequests {
+    let mut requests = CatalogRequests::default();
+    let prefix = if view.folder.is_empty() { String::new() } else { format!("{}/", view.folder) };
+    let rows = view.rows["drawings"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let mut folders = std::collections::BTreeSet::new();
+    for path in view.rows["folders"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .chain(rows.iter().filter_map(|r| r["name"].as_str()?.rsplit_once('/').map(|(folder, _)| folder)))
+    {
+        if let Some(child) = path.strip_prefix(&prefix).and_then(|p| p.split('/').next()).filter(|p| !p.is_empty()) {
+            folders.insert(child);
+        }
+    }
+    let mut navigate = None;
+    let width = ui.available_width().max(1.0);
+    let height = (window_height - 86.0).max(220.0);
+    ui.allocate_ui_with_layout(egui::vec2(width, height), egui::Layout::top_down(egui::Align::Min), |ui| {
+        egui::Panel::left("navigator_folders").default_size(150.0).size_range((width * 0.10)..=(width * 0.48)).resizable(true).show(ui, |ui| {
+            ui.strong(crate::tl!("Folders"));
+            ui.label(if view.folder.is_empty() { "/" } else { &view.folder });
+            if !view.folder.is_empty() && ui.button(crate::tl!("Parent Folder")).clicked() {
+                navigate = Some(view.folder.rsplit_once('/').map_or("", |(p, _)| p).to_string());
+            }
+            egui::ScrollArea::vertical().id_salt("folder_list").max_height(260.0).auto_shrink([true, true]).show(ui, |ui| {
+                for folder in folders {
+                    if ui.button(folder).clicked() {
+                        navigate = Some(format!("{prefix}{folder}"));
+                    }
+                }
+            });
+        });
+        let remaining = ui.available_width().max(1.);
+        egui::Panel::left("navigator_table").default_size(330.).size_range((remaining * 0.20)..=(remaining * 0.78)).resizable(true).show(ui, |ui| {
+            egui::ScrollArea::both().id_salt("drawing_list").auto_shrink([false, false]).show(ui, |ui| {
+                egui::Grid::new("navigator_drawings").striped(true).show(ui, |ui| {
+                    for heading in ["Drawing", "Drawing title", "Revision", "Created by"] {
+                        ui.strong(crate::i18n::t(heading));
+                    }
+                    ui.end_row();
+                    for row in rows {
+                        let Some(name) = row["name"].as_str() else { continue };
+                        let Some(file) = name.strip_prefix(&prefix).filter(|f| !f.contains('/')) else { continue };
+                        let selected = view.selection == name;
+                        let mut clicked = ui.selectable_label(selected, file).clicked();
+                        for key in ["title", "revision", "creator"] {
+                            let value = row[key].as_str().filter(|s| !s.is_empty()).unwrap_or("-");
+                            clicked |= ui.selectable_label(selected, value).clicked();
+                        }
+                        if clicked {
+                            view.confirm_delete = None;
+                            view.selection = name.into();
+                            view.preview = None;
+                            view.message.clear();
+                            if row["local"] == true {
+                                requests.preview = Some(name.to_owned());
+                            }
+                        }
+                        ui.end_row();
+                    }
+                });
+            });
+        });
+        egui::ScrollArea::vertical().id_salt("drawing_preview").auto_shrink([false, false]).show(ui, |ui| {
+            ui.strong(crate::tl!("Preview"));
+            if let Some(row) = rows.iter().find(|r| r["name"] == view.selection) {
+                ui.label(&view.selection);
+                if let Some(texture) = &view.preview {
+                    let w = ui.available_width();
+                    ui.add(egui::Image::new((texture.id(), egui::vec2(w, w * texture.size_vec2().y / texture.size_vec2().x))).alt_text(format!(
+                        "{}: {}",
+                        crate::tl!("Preview"),
+                        view.selection
+                    )));
+                }
+                if let Some(fields) = row["metadata"].as_object() {
+                    for (key, value) in fields {
+                        if let Some(text) = value.as_str() {
+                            ui.label(format!("{key}: {text}"));
+                        }
+                    }
+                }
+                if row["registered"] == true && ui.button(crate::tl!("Drawing Metadata")).clicked() {
+                    view.edit_name = view.selection.clone();
+                    view.title = row["title"].as_str().unwrap_or_default().to_owned();
+                    view.revision = row["revision"].as_str().unwrap_or_default().to_owned();
+                    view.metadata =
+                        row["metadata"].as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
+                    view.form = Some(CreateForm::Metadata);
+                }
+                if row["local"] == true {
+                    if ui.button(crate::tl!("Open Drawing")).clicked() {
+                        requests.open = Some(view.selection.clone());
+                    }
+                    if row["registered"] != true && ui.button(crate::tl!("Register Drawing")).clicked() {
+                        requests.register = Some(view.selection.clone());
+                    }
+                } else {
+                    ui.label(crate::tl!("Not available in this local project folder"));
+                }
+                if view.confirm_delete.as_ref() == Some(&view.selection) {
+                    ui.label(if row["local"] == true {
+                        crate::tl!("Permanently delete this file and its catalog entry?")
+                    } else {
+                        crate::tl!("Remove this drawing from the project catalog?")
+                    });
+                    if ui.button(crate::tl!("Confirm Delete")).clicked() {
+                        requests.delete = Some((view.selection.clone(), row["local"] != true));
+                        view.confirm_delete = None;
+                    }
+                    if ui.button(crate::tl!("Cancel")).clicked() {
+                        view.confirm_delete = None;
+                    }
+                } else if ui.button(crate::tl!("Delete Drawing")).clicked() {
+                    view.confirm_delete = Some(view.selection.clone());
+                }
+            } else {
+                ui.label(crate::tl!("Select a drawing"));
+            }
+        });
+    });
+    if let Some(path) = navigate {
+        view.folder = path;
+        view.selection.clear();
+        view.preview = None;
+    }
+
+    requests
 }
 
 fn registered(command: &str, project: Option<cadcraft_engine::project::Project>, args: Value) -> Result<Value, String> {
@@ -344,4 +671,32 @@ fn registered(command: &str, project: Option<cadcraft_engine::project::Project>,
 fn project_drawings(project: cadcraft_engine::project::Project) -> Result<Value, String> {
     registered("mccad.project.register", Some(project.clone()), json!({}))?;
     registered("mcnavigator", Some(project), json!({}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui_kittest::{Harness, kittest::Queryable};
+    #[test]
+    fn project_preview_grows_with_the_available_width() {
+        for theme in [egui::Theme::Light, egui::Theme::Dark] {
+            let view = View { selection: "Plan.dxf".into(), rows: json!({"drawings":[{"name":"Plan.dxf","local":true}]}), ..Default::default() };
+            let mut harness = Harness::builder().with_size(egui::vec2(650., 600.)).build_ui_state(
+                move |ui, view: &mut View| {
+                    crate::theme::apply(ui.ctx(), theme, false);
+                    view.preview.get_or_insert_with(|| {
+                        ui.ctx().load_texture("preview", egui::ColorImage::filled([4, 3], egui::Color32::WHITE), Default::default())
+                    });
+                    catalog(ui, view, ui.available_height());
+                },
+                view,
+            );
+            harness.run_steps(4);
+            let narrow = harness.get_by_label("Preview: Plan.dxf").rect();
+            harness.set_size(egui::vec2(1000., 600.));
+            harness.run_steps(4);
+            let wide = harness.get_by_label("Preview: Plan.dxf").rect();
+            assert!(wide.width() > narrow.width() && wide.height() > narrow.height());
+        }
+    }
 }

@@ -91,6 +91,9 @@ export const projectDrawings = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
     name: text().notNull(),
+    title: text(),
+    revision: text(),
+    metadata: jsonb(),
     createdBy: text("created_by")
       .notNull()
       .references(() => user.id),

@@ -8,6 +8,20 @@
       "when": 1796175203026,
       "tag": "0000_supreme_cerise",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796180270426,
+      "tag": "0001_drawing_title",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796219071017,
+      "tag": "0002_drawing_metadata",
+      "breakpoints": true
     }
   ]
 }
