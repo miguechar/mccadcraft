@@ -36,6 +36,7 @@ pub mod docking;
 mod drawing_fonts;
 pub mod equipment;
 pub mod fault;
+pub mod parts;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod project;
 // The Find and Replace window behind the FIND command.

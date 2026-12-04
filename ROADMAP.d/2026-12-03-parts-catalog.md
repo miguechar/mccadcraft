@@ -1,0 +1,1 @@
+Added Parts Catalog with block-backed Part identity, optional part number/vendor/link/description, native Properties metadata, bounded block previews, insertion, and per-drawing project usage inspection. Catalog definitions persist in drawing XDATA, including unused parts. Automation commands: createpart, partcatalog, parts.insert, parts.update, parts.delete.

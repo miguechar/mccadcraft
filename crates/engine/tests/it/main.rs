@@ -205,3 +205,5 @@ mod zoom_viewport;
 mod zoom_window_ortho;
 
 mod equipment;
+
+mod parts;

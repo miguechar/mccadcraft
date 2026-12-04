@@ -18,6 +18,7 @@ pub fn show(app: &mut CadApp, ctx: &egui::Context) {
     match d.as_str() {
         #[cfg(not(target_arch = "wasm32"))]
         "mccad.project" | "mccad.project.create" | "mccad.auth" | "mcnavigator" => crate::project::dialog(app, ctx, &d, &mut open),
+        "partcatalog" => crate::parts::dialog(app, ctx, &mut open),
         "createequipment" => crate::equipment::dialog(app, ctx, false, &mut open),
         "equipmentmanager" => crate::equipment::dialog(app, ctx, true, &mut open),
         "spacemouse" => crate::spacemouse::dialog(app, ctx, &mut open),

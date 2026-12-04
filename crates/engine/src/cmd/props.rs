@@ -111,6 +111,7 @@ pub(super) fn entity_props(d: &cadcraft_doc::Drawing, e: &cadcraft_doc::Entity) 
         "handle": e.handle.hex(),
         "type": cadcraft_doc::equipment::type_name(e),
         "equipment": cadcraft_doc::equipment::of(e),
+        "part": cadcraft_doc::parts::of(e),
         "layer": e.common.layer,
         "color": e.common.color.name(),
         "linetype": e.common.linetype,

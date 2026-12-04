@@ -351,6 +351,14 @@ pub fn register_drawing(p: &Project, name: &str) -> Result<Value, String> {
     cloud("addDrawing", json!({"projectId":p.id,"name":name}))
 }
 
+/// Local drawing paths for read-only project catalog inspection.
+pub fn catalog_paths(p: &Project) -> Result<Vec<std::path::PathBuf>, String> {
+    let mut rows = Vec::new();
+    let mut folders = Vec::new();
+    visit(p, &p.root, &mut rows, &mut folders)?;
+    Ok(rows.iter().filter_map(|r| r["name"].as_str()).map(|n| p.root.join(n)).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

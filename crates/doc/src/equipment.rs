@@ -59,5 +59,11 @@ pub fn of(entity: &Entity) -> Option<Equipment> {
 }
 
 pub fn type_name(entity: &Entity) -> &'static str {
-    if of(entity).is_some() { "Equipment" } else { entity.kind.type_name() }
+    if crate::parts::of(entity).is_some() {
+        "Part"
+    } else if of(entity).is_some() {
+        "Equipment"
+    } else {
+        entity.kind.type_name()
+    }
 }

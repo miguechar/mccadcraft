@@ -1,0 +1,1 @@
+Redesigned MCNavigator with a project header, breadcrumb navigation, searchable drawing table, expanded preview details and roomier controls. Sign-in uses a focused account form with full-width inputs, a primary submit action and optional password visibility.

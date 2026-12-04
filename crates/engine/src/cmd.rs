@@ -31,6 +31,7 @@ mod merge;
 mod mleader_content;
 mod mleader_edit;
 mod modify;
+mod parts;
 pub(crate) use modify::Erased;
 mod modify2;
 mod mtext_opts;
@@ -205,6 +206,7 @@ pub fn command_specs() -> &'static [CommandSpec] {
         v.extend(overkill::specs());
         v.extend(blocks::specs());
         v.extend(equipment::specs());
+        v.extend(parts::specs());
         #[cfg(not(target_arch = "wasm32"))]
         v.extend(project::specs());
         v.extend(modify::specs());

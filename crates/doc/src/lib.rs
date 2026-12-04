@@ -55,6 +55,7 @@ pub const HANDLE_LIMIT: u64 = u64::MAX - 0xFFFF_FFFF;
 pub mod dynblock;
 pub mod equipment;
 pub mod foreign;
+pub mod parts;
 
 #[derive(Debug, thiserror::Error)]
 pub enum DocError {

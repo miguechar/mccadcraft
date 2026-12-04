@@ -1306,6 +1306,18 @@ fn named(label: &str, wanted: &str) -> bool {
     wanted.is_empty() || label.to_lowercase().contains(wanted)
 }
 
+/// Shared bounded block preview for the parts catalog.
+pub fn part_preview(ui: &mut egui::Ui, doc: &Drawing, name: &str) {
+    let Some(block) = doc.block(name) else {
+        return;
+    };
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 124.0), Sense::hover());
+    response.labelled_by(ui.small(crate::tl!("Block preview")).id);
+    ui.painter().rect_filled(rect, 5.0, ui.visuals().extreme_bg_color);
+    let shape = outline(doc, block, &Arc::new(AtomicBool::new(false)), Some(PREVIEW_DEADLINE));
+    paint_preview(ui, rect, shape.as_ref(), crate::theme::Tokens::get().text);
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

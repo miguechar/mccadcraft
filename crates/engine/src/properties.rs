@@ -187,6 +187,34 @@ pub fn describe(d: &Drawing, handles: &[Handle], filter: Option<&str>) -> Descri
                 ],
             });
         }
+        let parts: Vec<_> = ents.iter().filter_map(|e| cadcraft_doc::parts::of(e)).collect();
+        if parts.len() == ents.len() {
+            groups.push(Group {
+                name: "Part",
+                rows: vec![
+                    c.row("partsName", "Name", Kind::Text, parts.iter().map(|e| json!(e.name))).read_only(),
+                    c.row("partsId", "Part ID", Kind::Text, parts.iter().map(|e| json!(e.id))).read_only(),
+                    c.row("partsBlock", "Block", Kind::Text, parts.iter().map(|e| json!(e.source_block))).read_only(),
+                    c.row(
+                        "part0",
+                        "Part number",
+                        Kind::Text,
+                        parts.iter().map(|e| json!(e.metadata.get("Part number").cloned().unwrap_or_default())),
+                    )
+                    .read_only(),
+                    c.row("part1", "Vendor", Kind::Text, parts.iter().map(|e| json!(e.metadata.get("Vendor").cloned().unwrap_or_default())))
+                        .read_only(),
+                    c.row("part2", "Link", Kind::Text, parts.iter().map(|e| json!(e.metadata.get("Link").cloned().unwrap_or_default()))).read_only(),
+                    c.row(
+                        "part3",
+                        "Description",
+                        Kind::Text,
+                        parts.iter().map(|e| json!(e.metadata.get("Description").cloned().unwrap_or_default())),
+                    )
+                    .read_only(),
+                ],
+            });
+        }
         if texts.len() == ents.len() {
             groups.extend(text_groups(&c, &ents, &texts));
         } else if mtexts.len() == ents.len() {

@@ -582,7 +582,7 @@ fn run_status(s: &mut Session, _p: &Value) -> Result<Value> {
 }
 
 fn entity_summary(e: &cadcraft_doc::Entity) -> Value {
-    json!({ "handle": e.handle.hex(), "type": e.kind.type_name(), "layer": e.common.layer, "color": e.common.color.name(), "transparency": super::props::transparency_value(e.common.transparency), "geometry": e.kind })
+    json!({ "handle": e.handle.hex(), "type": cadcraft_doc::equipment::type_name(e), "layer": e.common.layer, "color": e.common.color.name(), "transparency": super::props::transparency_value(e.common.transparency), "geometry": e.kind })
 }
 
 fn run_inspect(s: &mut Session, p: &Value) -> Result<Value> {
@@ -594,7 +594,7 @@ fn run_inspect(s: &mut Session, p: &Value) -> Result<Value> {
     let mut counts: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
     if let Some(store) = d.space(&space) {
         for e in store.iter() {
-            *counts.entry(e.kind.type_name()).or_default() += 1;
+            *counts.entry(cadcraft_doc::equipment::type_name(e)).or_default() += 1;
         }
     }
     let mut out = json!({
@@ -663,7 +663,10 @@ fn run_entities(s: &mut Session, p: &Value) -> Result<Value> {
     let matches: Vec<&std::sync::Arc<cadcraft_doc::Entity>> = store
         .iter()
         .filter(|e| !selected || selection.contains(&e.handle))
-        .filter(|e| ty.as_ref().is_none_or(|t| e.kind.type_name().to_ascii_lowercase() == *t || e.kind.dxf_name().to_ascii_lowercase() == *t))
+        .filter(|e| {
+            ty.as_ref()
+                .is_none_or(|t| cadcraft_doc::equipment::type_name(e).to_ascii_lowercase() == *t || e.kind.dxf_name().to_ascii_lowercase() == *t)
+        })
         .filter(|e| layer.as_ref().is_none_or(|l| e.common.layer.to_ascii_lowercase() == *l))
         .filter(|e| window.as_ref().is_none_or(|w| crate::select::in_window(d, e, None, w, crossing, tol)))
         .collect();
